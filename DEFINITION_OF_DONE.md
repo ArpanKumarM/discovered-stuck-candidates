@@ -57,10 +57,12 @@ Every input row is accounted for. Nothing is silently dropped or invented.
   Anything else, an impossible date, or a date after the report date is **invalid**. It is never reinterpreted.
 
 ### 3.2 Application identity, duplicates and conflicts
-- **Application identity:** trimmed, lowercased **Email** plus **Job Title**. **[A]**
+- **Application identity:** **Email** plus **Job Title**. **[A]**
+  - **Email:** trimmed and lowercased only.
+  - **Job Title**, and Candidate Name, Hiring Manager and Status when compared: trimmed, extra inner spaces collapsed, case ignored.
 - A row with a blank Email or Job Title has **no identity**. It is its own application, and it is never treated as a duplicate of another row, merged with one, or put in conflict with one.
 - **Comparing rows with the same identity**, only these fields count:
-  - Candidate Name, Hiring Manager and Status: trimmed, ignoring case;
+  - Candidate Name, Hiring Manager and Status: trimmed, extra inner spaces collapsed, ignoring case;
   - Status Date: two **valid** dates are compared by parsed date, so `2026-11-12` = `12 Nov 2026` = `11/12/2026`. Invalid or blank dates are equal only if their trimmed text is identical. Two different invalid dates are **not** equivalent, and a valid date never equals an invalid or blank one.
 
   Scores and unknown columns are ignored.
