@@ -1,0 +1,9 @@
+{
+  "rows": 600,
+  "input_bytes": 42066,
+  "notice_chars": 9673200,
+  "summary_seconds": 0.321,
+  "render_seconds": 0.022,
+  "html_bytes": 10338152,
+  "peak_memory_bytes": 60981248
+}

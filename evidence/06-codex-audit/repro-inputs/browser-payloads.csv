@@ -1,0 +1,6 @@
+Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date
+</textarea><script>window.__pwned=1</script>,candidate-0@example.com,Job 0 </textarea><script>window.__pwned=1</script>,Dana Wu,Assessment Completed,2026-11-20
+<img src='https://example.invalid/leak' onerror='window.__pwned=2'>,candidate-1@example.com,Job 1 <img src='https://example.invalid/leak' onerror='window.__pwned=2'>,Dana Wu,Assessment Completed,2026-11-20
+"&lt;/textarea&gt; &#x3C;script&#x3E; ' """,candidate-2@example.com,"Job 2 &lt;/textarea&gt; &#x3C;script&#x3E; ' """,Dana Wu,Assessment Completed,2026-11-20
+MIKE_ONLY_CANDIDATE,candidate-0@example.com,MIKE_ONLY_JOB,Mike Torres,Assessment Completed,2026-11-20
+REVIEW_ONLY_CANDIDATE,review@example.com,Plumber,,</textarea><script>window.__pwned=1</script>,2026-11-20

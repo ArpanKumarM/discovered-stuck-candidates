@@ -1,0 +1,31 @@
+Recorded: 2026-12-09 18:14 MST | commit bca17d2 | Python 3.12.2 | macOS 15.7.7, Apple M3 Pro
+File: tests/make_large.py output, 12,000 rows, seed 20261201. The generator never imports the tool;
+its expected counts come from its own plan of what each application should be.
+
+Expected (from the generator):
+  input_rows: 12000
+  duplicates_removed: 1090
+  applications: 10660
+  stuck: 4725
+  on_track: 3736
+  rejected: 1069
+  needs_review: 1130
+  conflicts: 250
+  stuck_by_manager: {'Dana Wu': 766, 'Lena Fischer': 787, 'Mike Torres': 776, 'Priya Shah': 775, 'Raj Patel': 804, 'Sam Okafor': 817}
+
+CLI output (run 1):
+  Report written: large-run1.html
+  Report date: 2026-12-01
+  12000 rows read: 1090 duplicate(s) removed, 10660 applications.
+  Stuck: 4725 (Dana Wu 766, Lena Fischer 787, Mike Torres 776, Priya Shah 775, Raj Patel 804, Sam Okafor 817)
+  Needs review: 1130   On track: 3736   Rejected: 1069
+  exit code: 0
+
+Wall-clock time for the whole command (Python start-up, read, decide, write the report):
+  run 1: 0.23 s
+  run 2: 0.23 s
+  run 3: 0.22 s
+  AC19 limit: 10 s
+
+CLI counts match the generator's expected counts: True
+Report size: 2.6 MB (not kept here; it can be regenerated with the commands above)

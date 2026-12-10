@@ -1,0 +1,9 @@
+Recorded: 2026-12-09 18:14 MST | commit bca17d2 | Python 3.12.2 | macOS 15.7.7, Apple M3 Pro
+Command: python -m stuck_report data/sample.csv --date 2026-12-01 --out stuck-candidates-2026-12-01.html
+
+Report written: stuck-candidates-2026-12-01.html
+Report date: 2026-12-01
+47 rows read: 1 duplicate(s) removed, 44 applications.
+Stuck: 18 (Dana Wu 13, Mike Torres 5)
+Needs review: 16   On track: 6   Rejected: 4
+exit code: 0

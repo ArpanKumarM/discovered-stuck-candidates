@@ -1,0 +1,9 @@
+Recorded: 2026-12-09 18:14 MST | commit bca17d2 | Python 3.12.2 | macOS 15.7.7, Apple M3 Pro
+Command: python -m stuck_report tests/fixtures/messy_export.csv --date 2026-12-01 --out messy-2026-12-01.html
+
+Report written: messy-2026-12-01.html
+Report date: 2026-12-01
+23 rows read: 1 duplicate(s) removed, 21 applications.
+Stuck: 5 (Dana Wu 3, Mike Torres 2)
+Needs review: 11   On track: 4   Rejected: 1
+exit code: 0

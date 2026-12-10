@@ -1,0 +1,110 @@
+Clean-environment setup run, 2026-12-09 (about 18:10 MST), on the development Mac
+(macOS 15.7.7, Apple M3 Pro).
+
+Provenance: the two runs below printed to the terminal only. This file is their output
+copied verbatim from the agent session record; nothing was re-run to produce it.
+
+What was tested
+- stuck-report.zip = the committed code at e787724 plus README.md as committed in 78f10d7
+  (checked file by file afterwards). 34 entries; no .venv, caches, reports or other files.
+- Shell started with `env -i`: an empty home folder, no conda/pyenv/PYTHON* variables, and
+  PATH = python.org Python 3.12.5 + /usr/bin + /bin (python.org is what the README says to install).
+- Steps followed are the README's Mac steps; the scripts are setup-and-sample-steps.sh and
+  test-steps.sh in this folder. Run with:
+    env -i HOME=<empty dir> PATH=/Library/Frameworks/Python.framework/Versions/3.12/bin:/usr/bin:/bin \
+        TERM=xterm /bin/bash --noprofile --norc setup-and-sample-steps.sh
+
+What was NOT tested (see ../README.md)
+- installing Python (already installed, so not timed);
+- the clicking steps (double-click zip, open Terminal, drag folder): `ditto -x -k` was used,
+  the command-line equivalent of double-clicking the zip;
+- a fresh machine or fresh user account; Windows.
+
+===================== Run 1: setup and sample (setup-and-sample-steps.sh) =====================
+Environment: HOME=/private/tmp/claude-502/s/815705202063/scratchpad/cleanroom/home
+PATH=/Library/Frameworks/Python.framework/Versions/3.12/bin:/usr/bin:/bin
+python3 -> /Library/Frameworks/Python.framework/Versions/3.12/bin/python3
+no PYTHON*/CONDA*/VIRTUAL_ENV/PIP* variables
+
+== Get the tool: extract the zip (as double-click does) and move it to Documents
+   [0.011s]
+
+== Setup step 3: cd into the tool's folder
+/private/tmp/claude-502/s/815705202063/scratchpad/cleanroom/home/Documents/stuck-report
+DEFINITION_OF_DONE.md
+README.md
+data
+pyproject.toml
+requirements-dev.txt
+stuck_report
+tests
+
+== Setup step 4: python3 -m stuck_report --help
+usage: python -m stuck_report [-h] [--date YYYY-MM-DD] [--out PATH] export
+
+Make the weekly stuck-candidates report from a Discovered CSV export.
+
+positional arguments:
+  export             the CSV file exported from Discovered
+
+options:
+  -h, --help         show this help message and exit
+  --date YYYY-MM-DD  report date to count days in status to (default: today)
+  --out PATH         report file (.html) or folder to write it in (default:
+                     reports/stuck-candidates-<date>.html)
+   [0.158s]
+
+== Sample run: python3 -m stuck_report data/sample.csv --date 2026-12-01
+Report written: reports/stuck-candidates-2026-12-01.html
+Report date: 2026-12-01
+47 rows read: 1 duplicate(s) removed, 44 applications.
+Stuck: 18 (Dana Wu 13, Mike Torres 5)
+Needs review: 16   On track: 6   Rejected: 4
+   [0.035s]
+Printed path exists: yes (reports/stuck-candidates-2026-12-01.html)
+== Total from extracting the zip to sample report: 0.22s
+
+== Every-week step 3: python3 -m stuck_report ~/Downloads/applicants.csv  (report date = today)
+Report written: reports/stuck-candidates-2026-12-09.html
+Report date: 2026-12-09
+47 rows read: 1 duplicate(s) removed, 44 applications.
+Stuck: 24 (Dana Wu 17, Mike Torres 7)
+Needs review: 16   On track: 0   Rejected: 4
+   [0.034s]
+
+== Same again: README says the second report gets a number
+reports/stuck-candidates-2026-12-09.html already exists, so this report was saved as reports/stuck-candidates-2026-12-09 (2).html instead. The existing file was not changed.
+Report written: reports/stuck-candidates-2026-12-09 (2).html
+
+stuck-candidates-2026-12-01.html
+stuck-candidates-2026-12-09 (2).html
+stuck-candidates-2026-12-09.html
+
+(applicants.csv in that run was a copy of data/sample.csv; at report date 2026-12-09 more
+applications are past their limit, hence 24 stuck.)
+
+Check of the sample report file itself (not just the terminal summary):
+cards: {'stuck': '18', 'review': '16', 'ok': '6', 'rejected': '4'}
+messages: ['Dana Wu', 'Mike Torres']
+subjects: ['Hiring follow-up: 13 candidates past the status limit (as of 2026-12-01)', 'Hiring follow-up: 5 candidates past the status limit (as of 2026-12-01)']
+over-limit box: 5 | rows accounted: True | external resources: False
+
+===================== Run 2: tests in a fresh copy and fresh venv (test-steps.sh) =====================
+(new empty home folder, fresh extraction of the same zip, pip with no cache)
+fresh copy, no venv: ok
+== python3 -m venv .venv
+   [1.582s]
+== source .venv/bin/activate
+   python -> /private/tmp/claude-502/s/815705202063/scratchpad/cleanroom/home2/Documents/stuck-report/.venv/bin/python
+== pip install -r requirements-dev.txt
+
+[notice] A new release of pip is available: 24.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+   [1.568s]
+pytest    9.2.0
+== python -m pytest
+........................................................................ [ 91%]
+...........................                                              [100%]
+315 passed in 2.32s
+   [2.460s]
+== Total test setup + run: 5.7s

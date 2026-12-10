@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="stuck_report">
+<title>Stuck candidates report 2026-12-01</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;
+--blue:#1d4ed8;--blue-d:#1e40af;--green:#15803d;--amber:#b45309;--amber-bg:#fff7ed;
+--violet:#6d28d9;--violet-bg:#f5f3ff;--green-bg:#f0fdf4;--grey-bg:#f3f4f6;--red:#b91c1c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.top h1{font-size:20px;margin:0}
+.meta{margin:2px 0 0;color:var(--muted);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--line);background:#fff}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);color:var(--blue)}
+.pill{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--grey-bg);color:var(--ink);font-size:12px;font-weight:700;text-align:center}
+main{padding:20px 0 48px}
+section{margin-top:28px}
+h2{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+h3{font-size:16px;margin:0}
+.hint{color:var(--muted);margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:10px;padding:14px 16px;color:inherit;text-decoration:none}
+a.card:hover,a.card:focus-visible{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.card .num{display:block;font-size:32px;font-weight:700;line-height:1.1}
+.card .label{display:block;font-weight:700;margin-top:2px}
+.card .sub{display:block;color:var(--muted);font-size:13px}
+.card.stuck{border-top-color:var(--amber)}.card.stuck .num{color:var(--amber)}
+.card.review{border-top-color:var(--violet)}.card.review .num{color:var(--violet)}
+.card.ok{border-top-color:var(--green)}.card.ok .num{color:var(--green)}
+.card.rejected{border-top-color:#9ca3af}.card.rejected .num{color:var(--muted)}
+.rowcheck{margin:10px 2px 0;color:var(--muted);font-size:13px}
+.rowcheck a{color:var(--blue)}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.jump a{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px}
+.jump a:hover{border-color:var(--blue);color:var(--blue)}
+.message{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.msg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.msg-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--amber-bg);color:var(--amber)}
+.field-label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px}
+.field-row{display:flex;gap:8px}
+.field-row input{flex:1;min-width:0}
+input[readonly],textarea[readonly]{width:100%;font:inherit;color:var(--ink);background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea[readonly]{resize:vertical;line-height:1.45;font-size:14px}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border-radius:8px;cursor:pointer;padding:9px 16px;border:1px solid transparent;transition:background .15s}
+.btn.primary{background:var(--blue);color:#fff;font-size:15px;padding:10px 20px}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.secondary{background:#fff;color:var(--blue);border-color:#c7d2fe;white-space:nowrap}
+.btn.secondary:hover{background:#eef2ff}
+.btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.btn.copied,.btn.copied:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.failed,.btn.failed:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.copy-status{font-size:13px;color:var(--green);font-weight:600}
+.copy-status:empty{display:none}
+.copy-status.failed{color:var(--red)}
+.overdue{background:var(--amber-bg);border:1px solid #fed7aa;border-left:4px solid var(--amber);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.overdue h3{font-size:14px;color:var(--amber);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.overdue ul{margin:6px 0 0;padding-left:18px}.overdue li{margin:4px 0}
+.overdue .blocker{color:var(--amber);font-weight:600}
+.tag.over{background:var(--amber-bg);color:var(--amber);font-weight:600}
+.card .sub.over{color:var(--amber);font-weight:600}
+.common{background:var(--violet-bg);border:1px solid #ddd6fe;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.common h3{font-size:14px;color:var(--violet);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.common ul{margin:0;padding-left:18px}
+.common li{margin:4px 0}
+.common .fix{display:block;color:var(--muted)}
+.filters{display:none;gap:6px;flex-wrap:wrap;margin:0 0 10px;align-items:center}
+.js .filters{display:flex}
+.chip{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.showing{font-size:13px;color:var(--muted);margin-left:4px}
+.review-list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:8px}
+.item.conflict{border-left-color:var(--red)}
+.item[hidden]{display:none}
+.item>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:14px 120px 1fr auto auto;gap:10px;align-items:center;padding:10px 14px}
+.item>summary:hover{background:#fafbfc}
+.item>summary::-webkit-details-marker{display:none}
+.item>summary::before{content:"\25B6";display:inline-block;color:var(--muted);font-size:10px;line-height:1;text-align:center;transition:transform .15s}
+.item[open]>summary::before{transform:rotate(90deg)}
+.item>summary:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px;border-radius:8px}
+.lines{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.who{font-weight:600;overflow-wrap:anywhere}
+.who .job{font-weight:400;color:var(--muted)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--violet-bg);color:var(--violet);white-space:nowrap}
+.tag.conflict{background:#fef2f2;color:var(--red)}
+.days{font-size:13px;color:var(--muted);white-space:nowrap;min-width:64px;text-align:right}
+.item .body{padding:0 14px 14px;border-top:1px solid var(--line)}
+.problems{margin:10px 0;padding-left:18px}
+.problems li{margin:4px 0}
+.problems .fix{display:block;font-weight:600}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;background:#fafbfc}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.blank{color:#9ca3af;font-style:italic}
+.raw{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:13px;margin:6px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.panel h3{margin-bottom:6px}
+.panel ul{margin:0;padding-left:18px}
+.outcome{font-size:12px;color:var(--muted)}
+.fold{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.fold>summary{cursor:pointer;padding:12px 16px;font-weight:600}
+.fold>div{padding:0 16px 14px}
+.ok-text{color:var(--green);font-weight:600}.bad-text{color:var(--red);font-weight:600}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center;font-size:17px}
+@media (max-width:760px){
+ .cards{grid-template-columns:repeat(2,1fr)}
+ .item>summary{grid-template-columns:14px 1fr auto;grid-template-areas:"arrow who days" "arrow lines lines" "arrow tags tags";row-gap:4px}
+ .item>summary::before{grid-area:arrow;align-self:start;margin-top:5px}
+ .item>summary .who{grid-area:who}.item>summary .days{grid-area:days}
+ .item>summary .lines{grid-area:lines}.item>summary .tags{grid-area:tags;justify-content:flex-start}
+ .field-row{flex-direction:column}
+ .top{position:static}
+ html{scroll-padding-top:12px}
+ .msg-head .actions{width:100%}.msg-head .btn.primary{width:100%}
+}
+@media (max-width:420px){.cards{grid-template-columns:1fr 1fr}.card .num{font-size:26px}.wrap{padding:0 12px}}
+@media print{.top{position:static;box-shadow:none}nav,.filters,.btn,.jump,.copy-status{display:none!important}
+ body{background:#fff}.message,.item,.card,.panel,.fold{break-inside:avoid}
+ textarea[readonly]{border:none;resize:none;height:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div>
+<h1>Stuck candidates report</h1>
+<p class="meta">Report date <strong>2026-12-01</strong> &middot; from <strong>messy_export.csv</strong></p>
+</div>
+<nav aria-label="Sections">
+<a href="#messages">Messages <span class="pill">2</span></a>
+<a href="#needs-review">Needs review <span class="pill">11</span></a>
+<a href="#details">File details</a>
+</nav>
+</div></header>
+<main class="wrap">
+<section id="summary" aria-label="Summary">
+<div class="cards">
+<a class="card stuck" href="#messages"><span class="num">5</span><span class="label">Stuck</span><span class="sub">across 2 hiring managers</span></a>
+<a class="card review" href="#needs-review"><span class="num">11</span><span class="label">Needs review</span><span class="sub">fix in Discovered</span><span class="sub over">incl. 3 over the limit</span></a>
+<div class="card ok"><span class="num">4</span><span class="label">On track</span><span class="sub">no action needed</span></div>
+<div class="card rejected"><span class="num">1</span><span class="label">Rejected</span><span class="sub">counted, not messaged</span></div>
+</div>
+<p class="rowcheck">23 rows read &middot; 1 duplicate removed &middot; 21 applications &middot; every row accounted for &middot; <a href="#accounting" onclick="openAccounting()">see how</a></p>
+</section>
+<section id="messages">
+<h2>Messages for hiring managers</h2>
+<p class="hint">Copy the subject and message into a new email to each manager. Each message lists only that manager's own stuck candidates, longest-waiting first.</p>
+<div class="jump" aria-label="Jump to a manager">
+<a href="#message-1">Dana Wu (3)</a>
+<a href="#message-2">Mike Torres (2)</a>
+</div>
+<article class="message" id="message-1">
+<div class="msg-head">
+<div class="msg-title">
+<h3>To: Dana Wu</h3>
+<span class="badge">3 stuck candidates</span>
+</div>
+<div class="actions">
+<span id="status-msg-1" class="copy-status" role="status" aria-live="polite"></span>
+<button type="button" class="btn primary" data-target="msg-1" data-label="Copy message" onclick="copyMessage('msg-1')">Copy message</button>
+</div>
+</div>
+<label class="field-label" for="subj-1">Subject</label>
+<div class="field-row">
+<input id="subj-1" type="text" readonly value="Hiring follow-up: 3 candidates past the status limit (as of 2026-12-01)">
+<button type="button" class="btn secondary" data-target="subj-1" data-label="Copy subject" onclick="copyMessage('subj-1')">Copy subject</button>
+</div>
+<span id="status-subj-1" class="copy-status" role="status" aria-live="polite"></span>
+<label class="field-label" for="msg-1">Message</label>
+<textarea id="msg-1" readonly rows="12">Hi Dana,
+
+As of 2026-12-01, 3 candidates in your hiring have been in the same status longer than the limit:
+
+1. &lt;script&gt;alert(1)&lt;/script&gt; (eve@example.com) - Office Assistant
+   In Send Assessment for 21 days (limit 7)
+   Suggested next action: Check the assessment was sent and completed.
+
+2. Ana Ruiz (ana.ruiz@example.com) - Office Assistant
+   In Assessment Completed for 6 days (limit 2)
+   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.
+
+3. Pam Quill (pam.quill@example.com) - Office Assistant
+   In Assessment Completed for 3 days (limit 2)
+   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.
+
+Could you take a look and update Discovered? Thank you.</textarea>
+</article>
+<article class="message" id="message-2">
+<div class="msg-head">
+<div class="msg-title">
+<h3>To: Mike Torres</h3>
+<span class="badge">2 stuck candidates</span>
+</div>
+<div class="actions">
+<span id="status-msg-2" class="copy-status" role="status" aria-live="polite"></span>
+<button type="button" class="btn primary" data-target="msg-2" data-label="Copy message" onclick="copyMessage('msg-2')">Copy message</button>
+</div>
+</div>
+<label class="field-label" for="subj-2">Subject</label>
+<div class="field-row">
+<input id="subj-2" type="text" readonly value="Hiring follow-up: 2 candidates past the status limit (as of 2026-12-01)">
+<button type="button" class="btn secondary" data-target="subj-2" data-label="Copy subject" onclick="copyMessage('subj-2')">Copy subject</button>
+</div>
+<span id="status-subj-2" class="copy-status" role="status" aria-live="polite"></span>
+<label class="field-label" for="msg-2">Message</label>
+<textarea id="msg-2" readonly rows="12">Hi Mike,
+
+As of 2026-12-01, 2 candidates in your hiring have been in the same status longer than the limit:
+
+1. nameless@example.com (name missing) - HVAC Technician
+   In Assessment Completed for 11 days (limit 2)
+   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.
+   Note: Candidate name is missing (shown by email nameless@example.com).
+
+2. Ortiz, Ben (ben.ortiz@example.com) - Plumber
+   In Interview Requested for 4 days (limit 3)
+   Suggested next action: Check whether a time was booked; if not, contact the candidate.
+
+Could you take a look and update Discovered? Thank you.</textarea>
+</article>
+</section>
+<section id="needs-review">
+<h2>Needs review <span class="pill">11</span></h2>
+<p class="hint">11 records could not be checked automatically. Fix them in Discovered and they will be checked next time. Click a row for details. Line numbers refer to the export file (the header is line 1).</p>
+<div class="overdue" id="over-limit">
+<h3>Over the limit, but not in any message (3)</h3>
+<p class="hint">These have been in their status longer than the limit, but can't go in a manager's message until the problem shown is fixed. They are counted in Needs review only, not in Stuck.</p>
+<ul>
+<li><a href="#review-7" onclick="openItem('review-7')">Line 15</a> &middot; <strong>Kim Roe</strong> &middot; Plumber: In Send Assessment for 30 days (limit 7) &middot; <span class="blocker">no email</span></li>
+<li><a href="#review-8" onclick="openItem('review-8')">Line 16</a> &middot; <strong>Kim Roe</strong> &middot; Plumber: In Send Assessment for 30 days (limit 7) &middot; <span class="blocker">no email</span></li>
+<li><a href="#review-2" onclick="openItem('review-2')">Line 10</a> &middot; <strong>Fay Ito</strong> &middot; Electrician: In Interview Scheduled for 16 days (limit 7) &middot; <span class="blocker">no hiring manager</span></li>
+</ul>
+</div>
+<div class="common">
+<h3>Common issues</h3>
+<ul>
+<li><strong>3 records: no email</strong> (lines 15, 16 and 17)<span class="fix">Add the candidate&#x27;s email address in Discovered.</span></li>
+<li><strong>2 records have the status &quot;Hired&quot;, which the report doesn&#x27;t recognise yet</strong> (lines 11 and 26)<span class="fix">Check that &quot;Hired&quot; is correct (no need to change it), then let us know whether the report should recognise it and whether it needs follow-up.</span></li>
+</ul>
+</div>
+<div class="filters" role="group" aria-label="Filter review items">
+<button type="button" class="chip" data-filter="all" aria-pressed="true" onclick="filterReview('all')">All (11)</button>
+<button type="button" class="chip" data-filter="missing_email" aria-pressed="false" onclick="filterReview('missing_email')">No email (3)</button>
+<button type="button" class="chip" data-filter="missing_manager" aria-pressed="false" onclick="filterReview('missing_manager')">No hiring manager (3)</button>
+<button type="button" class="chip" data-filter="missing_status" aria-pressed="false" onclick="filterReview('missing_status')">No status (2)</button>
+<button type="button" class="chip" data-filter="unknown_status" aria-pressed="false" onclick="filterReview('unknown_status')">Unrecognised status (2)</button>
+<button type="button" class="chip" data-filter="missing_date" aria-pressed="false" onclick="filterReview('missing_date')">No status date (2)</button>
+<button type="button" class="chip" data-filter="invalid_date" aria-pressed="false" onclick="filterReview('invalid_date')">Unreadable date (2)</button>
+<button type="button" class="chip" data-filter="unreadable_row" aria-pressed="false" onclick="filterReview('unreadable_row')">Unreadable line (1)</button>
+<button type="button" class="chip" data-filter="missing_job_title" aria-pressed="false" onclick="filterReview('missing_job_title')">No job title (1)</button>
+<button type="button" class="chip" data-filter="conflict" aria-pressed="false" onclick="filterReview('conflict')">Conflicting records (1)</button>
+<span id="review-showing" class="showing" aria-live="polite"></span>
+</div>
+<div class="review-list">
+<details class="item conflict" id="review-1" data-reasons="conflict" open>
+<summary>
+<span class="lines">Lines 7 and 8</span>
+<span class="who">Dev Shah <span class="job">&middot; HVAC Technician</span></span>
+<span class="tags"><span class="tag conflict">Conflicting records</span></span>
+<span class="days"></span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The same candidate and job appear more than once with different details.<span class="fix">What to fix: Decide which record is correct and fix the other in Discovered.</span></li>
+</ul>
+<p class="note">All records for this candidate and job:</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">7</td><td>Dev Shah</td><td>dev.shah@example.com</td><td>HVAC Technician</td><td>Mike Torres</td><td>New candidate</td><td>2026-11-20</td></tr>
+<tr><td class="num">8</td><td>Dev Shah</td><td>dev.shah@example.com</td><td>HVAC Technician</td><td>Mike Torres</td><td>Rejected</td><td>2026-11-22</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-2" data-reasons="missing_manager">
+<summary>
+<span class="lines">Line 10</span>
+<span class="who">Fay Ito <span class="job">&middot; Electrician</span></span>
+<span class="tags"><span class="tag">No hiring manager</span><span class="tag over">Over the limit</span></span>
+<span class="days">16 days</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>No hiring manager is listed.<span class="fix">What to fix: Add the hiring manager in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: 16 days (limit 7; over the limit).</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">10</td><td>Fay Ito</td><td>fay.ito@example.com</td><td>Electrician</td><td><span class="blank">(blank)</span></td><td>Interview Scheduled</td><td>2026-11-15</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-3" data-reasons="unknown_status">
+<summary>
+<span class="lines">Line 11</span>
+<span class="who">Gus Lam <span class="job">&middot; Office Assistant</span></span>
+<span class="tags"><span class="tag">Unrecognised status: &quot;Hired&quot;</span></span>
+<span class="days">16 days</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>This status isn&#x27;t one the report recognises yet, so it can&#x27;t tell whether a follow-up is due.<span class="fix">What to fix: Check the status is correct in Discovered (no need to change it if it is), then let us know whether the report should recognise it.</span></li>
+</ul>
+<p class="note">Days in status: 16 days.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">11</td><td>Gus Lam</td><td>gus.lam@example.com</td><td>Office Assistant</td><td>Dana Wu</td><td>Hired</td><td>2026-11-15</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-4" data-reasons="missing_status">
+<summary>
+<span class="lines">Line 12</span>
+<span class="who">Hal Moe <span class="job">&middot; Office Assistant</span></span>
+<span class="tags"><span class="tag">No status</span></span>
+<span class="days">16 days</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The status is blank.<span class="fix">What to fix: Set the candidate&#x27;s current status in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: 16 days.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">12</td><td>Hal Moe</td><td>hal.moe@example.com</td><td>Office Assistant</td><td>Dana Wu</td><td><span class="blank">(blank)</span></td><td>2026-11-15</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-5" data-reasons="invalid_date">
+<summary>
+<span class="lines">Line 13</span>
+<span class="who">Ivy Ng <span class="job">&middot; Office Assistant</span></span>
+<span class="tags"><span class="tag">Unreadable date</span></span>
+<span class="days">days unknown</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The status date could not be read as a date (or is after the report date).<span class="fix">What to fix: Correct the status date in Discovered (for example 2026-11-12).</span></li>
+</ul>
+<p class="note">Days in status: unknown.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">13</td><td>Ivy Ng</td><td>ivy.ng@example.com</td><td>Office Assistant</td><td>Dana Wu</td><td>New candidate</td><td>13/45/2026</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-6" data-reasons="invalid_date">
+<summary>
+<span class="lines">Line 14</span>
+<span class="who">Jo Park <span class="job">&middot; Office Assistant</span></span>
+<span class="tags"><span class="tag">Unreadable date</span></span>
+<span class="days">days unknown</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The status date could not be read as a date (or is after the report date).<span class="fix">What to fix: Correct the status date in Discovered (for example 2026-11-12).</span></li>
+</ul>
+<p class="note">Days in status: unknown.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">14</td><td>Jo Park</td><td>jo.park@example.com</td><td>Office Assistant</td><td>Dana Wu</td><td>New candidate</td><td>2026-12-15</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-7" data-reasons="missing_email">
+<summary>
+<span class="lines">Line 15</span>
+<span class="who">Kim Roe <span class="job">&middot; Plumber</span></span>
+<span class="tags"><span class="tag">No email</span><span class="tag over">Over the limit</span></span>
+<span class="days">30 days</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The email address is blank, so this record cannot be matched to other records.<span class="fix">What to fix: Add the candidate&#x27;s email address in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: 30 days (limit 7; over the limit).</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">15</td><td>Kim Roe</td><td><span class="blank">(blank)</span></td><td>Plumber</td><td>Mike Torres</td><td>Send Assessment</td><td>2026-11-01</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-8" data-reasons="missing_email">
+<summary>
+<span class="lines">Line 16</span>
+<span class="who">Kim Roe <span class="job">&middot; Plumber</span></span>
+<span class="tags"><span class="tag">No email</span><span class="tag over">Over the limit</span></span>
+<span class="days">30 days</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The email address is blank, so this record cannot be matched to other records.<span class="fix">What to fix: Add the candidate&#x27;s email address in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: 30 days (limit 7; over the limit).</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">16</td><td>Kim Roe</td><td><span class="blank">(blank)</span></td><td>Plumber</td><td>Mike Torres</td><td>Send Assessment</td><td>2026-11-01</td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-9" data-reasons="missing_email missing_job_title missing_status missing_manager missing_date">
+<summary>
+<span class="lines">Line 17</span>
+<span class="who">(name and email missing) <span class="job">&middot; (no job title)</span></span>
+<span class="tags"><span class="tag">No email</span><span class="tag">No job title</span><span class="tag">No status</span><span class="tag">No hiring manager</span><span class="tag">No status date</span></span>
+<span class="days">days unknown</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>The email address is blank, so this record cannot be matched to other records.<span class="fix">What to fix: Add the candidate&#x27;s email address in Discovered.</span></li>
+<li>The job title is blank, so this record cannot be matched to other records.<span class="fix">What to fix: Add the job title in Discovered.</span></li>
+<li>The status is blank.<span class="fix">What to fix: Set the candidate&#x27;s current status in Discovered.</span></li>
+<li>No hiring manager is listed.<span class="fix">What to fix: Add the hiring manager in Discovered.</span></li>
+<li>The status date is blank, so days in status cannot be counted.<span class="fix">What to fix: Add the date the candidate entered this status in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: unknown.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">17</td><td><span class="blank">(blank)</span></td><td><span class="blank">(blank)</span></td><td><span class="blank">(blank)</span></td><td><span class="blank">(blank)</span></td><td><span class="blank">(blank)</span></td><td><span class="blank">(blank)</span></td></tr>
+</table></div>
+<p class="note"><strong>Candidate name missing:</strong> Candidate name is missing (no email given either).</p>
+</div>
+</details>
+<details class="item" id="review-10" data-reasons="unreadable_row">
+<summary>
+<span class="lines">Line 18</span>
+<span class="who"><span class="job">Line could not be read</span></span>
+<span class="tags"><span class="tag">Unreadable line</span></span>
+<span class="days">days unknown</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>This line could not be read: it has the wrong number of fields.<span class="fix">What to fix: Check this record in Discovered and export again. The line is shown below as it appears in the file.</span></li>
+</ul>
+<p class="note">Days in status: unknown.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">18</td><td colspan="6"><span class="raw">Offer Sent,Lou Fox,Dana Wu</span></td></tr>
+</table></div>
+</div>
+</details>
+<details class="item" id="review-11" data-reasons="unknown_status missing_manager missing_date">
+<summary>
+<span class="lines">Line 26</span>
+<span class="who">Ray Sun <span class="job">&middot; Office Assistant</span></span>
+<span class="tags"><span class="tag">Unrecognised status: &quot;Hired&quot;</span><span class="tag">No hiring manager</span><span class="tag">No status date</span></span>
+<span class="days">days unknown</span>
+</summary>
+<div class="body">
+<ul class="problems">
+<li>This status isn&#x27;t one the report recognises yet, so it can&#x27;t tell whether a follow-up is due.<span class="fix">What to fix: Check the status is correct in Discovered (no need to change it if it is), then let us know whether the report should recognise it.</span></li>
+<li>No hiring manager is listed.<span class="fix">What to fix: Add the hiring manager in Discovered.</span></li>
+<li>The status date is blank, so days in status cannot be counted.<span class="fix">What to fix: Add the date the candidate entered this status in Discovered.</span></li>
+</ul>
+<p class="note">Days in status: unknown.</p>
+<div class="table-wrap"><table>
+<tr><th>Line</th><th>Candidate Name</th><th>Email</th><th>Job Title</th><th>Hiring Manager</th><th>Status</th><th>Status Date</th></tr>
+<tr><td class="num">26</td><td>Ray Sun</td><td>ray.sun@example.com</td><td>Office Assistant</td><td><span class="blank">(blank)</span></td><td>Hired</td><td><span class="blank">(blank)</span></td></tr>
+</table></div>
+</div>
+</details>
+</div>
+</section>
+<section id="notes">
+<h2>Notes for you</h2>
+<p class="hint">For your information only. None of this appears in the managers' messages.</p>
+<div class="panel">
+<h3>1 candidate applied for more than one job</h3>
+<div class="table-wrap"><table>
+<tr><th>Candidate</th><th>Applications</th></tr>
+<tr><td>Ana Ruiz</td><td>Office Assistant (line 2, stuck, in Dana Wu&#x27;s message)<br>Plumber (line 20, on track)</td></tr>
+</table></div>
+</div>
+<div class="panel">
+<h3>2 records without a candidate name</h3>
+<ul>
+<li>Line 17: no email either &middot; (no job title) <span class="outcome">(needs review)</span></li>
+<li>Line 19: nameless@example.com &middot; HVAC Technician <span class="outcome">(stuck)</span></li>
+</ul>
+</div>
+</section>
+<section id="details">
+<h2>File details</h2>
+<div class="panel">
+<h3>About the file</h3>
+<ul>
+<li><strong>Duplicate removed:</strong> Line 5 repeats line 3 and was removed as a duplicate. (lines 3 and 5)</li>
+<li><strong>Duplicate with small differences:</strong> Line 5 was treated as a duplicate of line 3, although these values differ (line 3 vs line 5): Hiring Manager: &quot;Mike Torres&quot; vs &quot;mike torres&quot;; Status: &quot;Interview Requested&quot; vs &quot;interview requested&quot;; Status Date: &quot;11/27/2026&quot; vs &quot;27 Nov 2026&quot;; Source: &quot;Referral&quot; vs &quot;Indeed&quot;; Assessment Score: &quot;&quot; vs &quot;55&quot;. (lines 3 and 5)</li>
+<li><strong>Columns not used:</strong> These columns were not used: Source.</li>
+<li><strong>Blank lines skipped:</strong> 2 blank lines skipped.</li>
+</ul>
+</div>
+</section>
+<section id="accounting">
+<details class="fold">
+<summary>Row accounting: how every row in the file was counted</summary>
+<div>
+<table>
+<tr><td>Rows in the file</td><td class="num">23</td></tr>
+<tr><td>Duplicate rows removed</td><td class="num">1</td></tr>
+<tr><td>Rows in applications</td><td class="num">22</td></tr>
+</table>
+<p>23 rows = 1 duplicate removed + 22 rows in applications (<span class="ok-text">adds up</span>).</p>
+<table>
+<tr><td>Applications</td><td class="num">21</td></tr>
+<tr><td>Stuck</td><td class="num">5</td></tr>
+<tr><td>On track</td><td class="num">4</td></tr>
+<tr><td>Rejected</td><td class="num">1</td></tr>
+<tr><td>Needs review</td><td class="num">11</td></tr>
+</table>
+<p>21 applications = 5 stuck + 4 on track + 1 rejected + 11 needs review (<span class="ok-text">adds up</span>).</p>
+</div>
+</details>
+</section>
+</main>
+<script>
+document.documentElement.classList.add('js');
+function copyMessage(id){
+  var t=document.getElementById(id);
+  var b=document.querySelector('[data-target="'+id+'"]');
+  var s=document.getElementById('status-'+id);
+  var label=b?b.getAttribute('data-label'):'';
+  function show(ok){
+    if(b){b.classList.remove('copied','failed');b.classList.add(ok?'copied':'failed');
+      b.textContent=ok?'Copied \u2713':'Copy failed';}
+    if(s){s.className='copy-status'+(ok?'':' failed');
+      s.textContent=ok?'Copied. Paste it into your email.':'Could not copy automatically. The text is selected: press Ctrl+C (\u2318C on a Mac).';}
+    setTimeout(function(){if(b){b.classList.remove('copied','failed');b.textContent=label;}
+      if(s){s.textContent='';}},2500);
+  }
+  function fallback(){t.focus();t.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}show(ok);}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(function(){show(true);},fallback);}
+  else{fallback();}
+}
+function openAccounting(){var d=document.querySelector('#accounting details');if(d){d.open=true;}}
+function openItem(id){filterReview('all');var d=document.getElementById(id);if(d){d.open=true;}}
+function filterReview(reason){
+  var items=document.querySelectorAll('#needs-review .item');var shown=0;
+  items.forEach(function(it){var on=reason==='all'||(' '+it.getAttribute('data-reasons')+' ').indexOf(' '+reason+' ')>=0;
+    it.hidden=!on;if(on){shown++;}});
+  document.querySelectorAll('#needs-review .chip').forEach(function(c){
+    c.setAttribute('aria-pressed',c.getAttribute('data-filter')===reason?'true':'false');});
+  var out=document.getElementById('review-showing');
+  if(out){out.textContent=reason==='all'?'':'Showing '+shown+' of '+items.length;}
+}
+</script>
+</body>
+</html>

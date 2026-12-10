@@ -1,0 +1,147 @@
+[
+  {
+    "name": "sample",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/sample.html\nReport date: 2026-12-01\n47 rows read: 1 duplicate(s) removed, 44 applications.\nStuck: 18 (Dana Wu 13, Mike Torres 5)\nNeeds review: 16   On track: 6   Rejected: 4",
+    "stderr": "",
+    "seconds": 0.0379
+  },
+  {
+    "name": "independent_12k_counts",
+    "actual": {
+      "input_rows": 12000,
+      "duplicates_removed": 1000,
+      "rows_in_applications": 11000,
+      "applications": 10000,
+      "stuck": 1000,
+      "on_track": 1000,
+      "rejected": 1000,
+      "needs_review": 7000
+    },
+    "expected": {
+      "input_rows": 12000,
+      "duplicates_removed": 1000,
+      "rows_in_applications": 11000,
+      "applications": 10000,
+      "stuck": 1000,
+      "on_track": 1000,
+      "rejected": 1000,
+      "needs_review": 7000
+    },
+    "passed": true
+  },
+  {
+    "name": "independent_12k_cli",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/independent-12k.html\nReport date: 2026-12-01\n12000 rows read: 1000 duplicate(s) removed, 10000 applications.\nStuck: 1000 (Manager 0 167, Manager 1 167, Manager 2 167, Manager 3 167, Manager 4 166, Manager 5 166)\nNeeds review: 7000   On track: 1000   Rejected: 1000",
+    "stderr": "",
+    "seconds": 0.2458,
+    "html_bytes": 8421138
+  },
+  {
+    "name": "independent_date_boundaries",
+    "checks": 504,
+    "passed": true
+  },
+  {
+    "name": "valid_csv_roundtrip",
+    "files": 200,
+    "data_rows": 1162,
+    "passed": true
+  },
+  {
+    "name": "conflict_hidden_problems",
+    "reasons": [
+      "conflict"
+    ],
+    "manager_values": [
+      "",
+      "Dana Wu"
+    ],
+    "date_values": [
+      "impossible",
+      ""
+    ]
+  },
+  {
+    "name": "conflict_hidden_problems_cli",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/conflict-hidden-problems.html\nReport date: 2026-12-01\n2 rows read: 0 duplicate(s) removed, 1 applications.\nStuck: 0\nNeeds review: 1   On track: 0   Rejected: 0",
+    "stderr": "",
+    "seconds": 0.0327
+  },
+  {
+    "name": "duplicate_extra_headers",
+    "extras": [
+      {
+        "Notes": "same",
+        "Assessment Score": "10"
+      },
+      {
+        "Notes": "same",
+        "Assessment Score": "10"
+      }
+    ],
+    "differing": {},
+    "second_column_values_in_report": false
+  },
+  {
+    "name": "ignored_column_length_131072",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/ignored-notes-131072.html\nReport date: 2026-12-01\n1 rows read: 0 duplicate(s) removed, 1 applications.\nStuck: 1 (Dana Wu 1)\nNeeds review: 0   On track: 0   Rejected: 0",
+    "stderr": "",
+    "seconds": 0.034
+  },
+  {
+    "name": "ignored_column_length_131073",
+    "code": 2,
+    "stdout": "",
+    "stderr": "Error: The file could not be read: line 2 has a misplaced quote (\") or other damage. Please check that line in the export.\nNo new report was generated.",
+    "seconds": 0.0337
+  },
+  {
+    "name": "column_shuffle",
+    "counts_equal": true,
+    "html_identical": false
+  },
+  {
+    "name": "same_name_cli",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/same-name.html\nReport date: 2026-12-01\n2 rows read: 0 duplicate(s) removed, 2 applications.\nStuck: 2 (Dana Wu 2)\nNeeds review: 0   On track: 0   Rejected: 0",
+    "stderr": "",
+    "seconds": 0.0323
+  },
+  {
+    "name": "unquoted_misplaced_quote",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/unquoted-misplaced-quote.html\nReport date: 2026-12-01\n1 rows read: 0 duplicate(s) removed, 1 applications.\nStuck: 0\nNeeds review: 1   On track: 0   Rejected: 0",
+    "stderr": "",
+    "seconds": 0.0328
+  },
+  {
+    "name": "output_race",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/race-existing-notes.html\nReport date: 2026-12-01\n1 rows read: 0 duplicate(s) removed, 1 applications.\nStuck: 1 (Dana Wu 1)\nNeeds review: 0   On track: 0   Rejected: 0",
+    "stderr": "",
+    "unrelated_file_preserved": false
+  },
+  {
+    "name": "symlink_loop",
+    "code": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"/Applications/anaconda3/lib/python3.12/pathlib.py\", line 1250, in resolve\n    p.stat()\n  File \"/Applications/anaconda3/lib/python3.12/pathlib.py\", line 840, in stat\n    return os.stat(self, follow_symlinks=follow_symlinks)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nOSError: [Errno 62] Too many levels of symbolic links: '/private/tmp/stuck-adversarial-23fpbzw4/loop.html'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/Users/arpanmahapatra/Desktop/discovered-exercise/stuck_report/__main__.py\", line 5, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/Users/arpanmahapatra/Desktop/discovered-exercise/stuck_report/cli.py\", line 145, in main\n    target = output_path(args.export, args.out, report_date)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/arpanmahapatra/Desktop/discovered-exercise/stuck_report/cli.py\", line 89, in output_path\n    if target.resolve() == export.resolve():\n       ^^^^^^^^^^^^^^^^\n  File \"/Applications/anaconda3/lib/python3.12/pathlib.py\", line 1252, in resolve\n    check_eloop(e)\n  File \"/Applications/anaconda3/lib/python3.12/pathlib.py\", line 1237, in check_eloop\n    raise RuntimeError(\"Symlink loop from %r\" % e.filename)\nRuntimeError: Symlink loop from '/private/tmp/stuck-adversarial-23fpbzw4/loop.html'",
+    "seconds": 0.0343
+  },
+  {
+    "name": "browser_payloads_cli",
+    "code": 0,
+    "stdout": "Report written: /private/tmp/stuck-adversarial-23fpbzw4/browser-payloads.html\nReport date: 2026-12-01\n5 rows read: 0 duplicate(s) removed, 5 applications.\nStuck: 4 (Dana Wu 3, Mike Torres 1)\nNeeds review: 1   On track: 0   Rejected: 0",
+    "stderr": "",
+    "seconds": 0.0327
+  },
+  {
+    "name": "missing_job_multi_job_claim",
+    "applications": 2,
+    "claims_multiple_jobs": true
+  }
+]

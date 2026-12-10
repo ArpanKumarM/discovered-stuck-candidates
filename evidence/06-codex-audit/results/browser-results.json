@@ -1,0 +1,17 @@
+{
+  "pwned": null,
+  "scriptCount": 1,
+  "images": 0,
+  "requests": [],
+  "errors": [],
+  "danaContainsOtherManagerData": false,
+  "mikeContainsOtherManagerData": false,
+  "clipboardPreservesText": true,
+  "fallbackPreservesText": true,
+  "filterVisible": 1,
+  "resetVisible": 1,
+  "messages": [
+    "Hi Dana,\n\nAs of 2026-12-01, 3 candidates in your hiring have been in the same status longer than the limit:\n\n1. </textarea><script>window.__pwned=1</script> - Job 0 </textarea><script>window.__pwned=1</script>\n   In Assessment Completed for 11 days (limit 2)\n   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.\n\n2. <img src='https://example.invalid/leak' onerror='window.__pwned=2'> - Job 1 <img src='https://example.invalid/leak' onerror='window.__pwned=2'>\n   In Assessment Completed for 11 days (limit 2)\n   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.\n\n3. &lt;/textarea&gt; &#x3C;script&#x3E; ' \" - Job 2 &lt;/textarea&gt; &#x3C;script&#x3E; ' \"\n   In Assessment Completed for 11 days (limit 2)\n   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.\n\nCould you take a look and update Discovered? Thank you.",
+    "Hi Mike,\n\nAs of 2026-12-01, 1 candidate in your hiring has been in the same status longer than the limit:\n\n1. MIKE_ONLY_CANDIDATE - MIKE_ONLY_JOB\n   In Assessment Completed for 11 days (limit 2)\n   Suggested next action: Check whether the candidate has been contacted; if not, call to arrange an interview.\n\nCould you take a look and update Discovered? Thank you."
+  ]
+}
