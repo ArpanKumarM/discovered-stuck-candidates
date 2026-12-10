@@ -185,14 +185,16 @@ These use `data/sample.csv` with the report date set to **2026-12-01**, unless s
 - **AC21. Setup time:** someone new to the project, on a clean machine, follows only the README and produces the sample report in **under 10 minutes**, timed. No API keys or accounts are needed.
 
 ## 6. Submission checklist
-- [ ] Repo (or zip) with code and a README the office manager can follow.
-- [ ] README states the output format and why.
-- [ ] This Definition of Done, written before building, with the customer questions.
-- [ ] Evidence: test output, plus screenshots or a recording against the sample file **and** messy test files.
-- [ ] Raw, **unedited** agent session logs (Claude Code and the Codex review).
-- [ ] Half-page note: what we'd build next, and what can be reused across the other 200 customers.
-- [ ] Only made-up data in the repo and evidence.
-- [ ] Timed fresh-machine setup recorded (AC21).
+*Status as of 2026-12-10.*
+- [x] Repo (or zip) with code and a README the office manager can follow. *(Not yet pushed or packaged.)*
+- [x] README states the output format and why.
+- [x] This Definition of Done, written before building (tag `dod-baseline`), with the customer questions.
+- [x] Short write-up for Discovered (`SUBMISSION.md`).
+- [x] Evidence: test output, plus screenshots or a recording against the sample file **and** messy test files (`evidence/`).
+- [ ] Raw, **unedited** agent session logs (Claude Code and the Codex reviews). *Collected outside the repo; the final copy of the main session must be taken after it ends.*
+- [x] Half-page note: what we'd build next, and what can be reused across the other 200 customers (`NOTE.md`).
+- [x] Only made-up data in the repo and evidence. *(Scanned for credentials and personal data before committing.)*
+- [ ] Timed fresh-machine setup recorded (AC21). *Partly: a clean environment on the development Mac only (`evidence/04-clean-environment/`). Not a fresh machine, and not Windows.*
 - [ ] Revision after feedback: changes made and any pushback, explained.
 
 ## 7. Questions for the customer
@@ -203,3 +205,5 @@ These use `data/sample.csv` with the report date set to **2026-12-01**, unless s
 5. For Interview Scheduled, is the date when the interview was booked, or when it takes place? Does "Send Assessment" mean the assessment still needs sending, or that it was sent?
 6. Who manages Electrician applicants? All 10 rows are blank.
 7. Are slash dates always month first? Are there statuses we haven't seen (Hired, Withdrawn, On Hold)?
+
+**Customer response (Fletcher, 2026-12-10):** he asked us to continue with our own assumptions, document them in the write-up, and discuss them in the feedback round. This approves *continuing* on our assumptions; it does not confirm the assumptions themselves. He also said he liked our approach to candidates with no hiring manager: they go to Needs review, no manager is guessed, and any already over the limit are highlighted. The questions above are still open, and everything marked **[A]** remains an assumption.

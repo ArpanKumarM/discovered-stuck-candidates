@@ -10,10 +10,10 @@ It runs on your own computer. Nothing is uploaded or sent anywhere, and it needs
 
 ## One-time setup
 
-You need **Python 3.10 or newer**. The tool needs nothing else.
+You need **Python 3.10 or newer**. It has been tested with Python 3.12 and 3.13, so installing the current version is the safest choice. The tool needs nothing else.
 
 ### Get the tool
-You'll receive the tool as a zip file.
+You'll receive the tool as a zip file. If you were sent a GitHub link instead, open it, click the green **Code** button and choose **Download ZIP**.
 - **Mac:** double-click the zip file. A folder with the same name appears next to it.
 - **Windows:** right-click the zip file, choose **Extract All…**, then **Extract**.
 
@@ -126,7 +126,7 @@ These are for your information and never appear in the messages:
 - **Assessment scores are not used.**
 - **Saving can fail on some drives.** To protect existing files, the tool saves only where a report can be written safely in one step. On some network drives or USB sticks this isn't possible, and it stops with a message. Save the report to your computer's own disk instead.
 - **Reports contain candidates' personal details.** Keep them as you would the export, and delete old ones when you no longer need them. Send managers the copied message, not the report file.
-- **Testing so far is on macOS.** The Windows steps are standard but haven't yet been tested on a Windows computer.
+- **Testing so far is on macOS, with Python 3.12 and 3.13.** The Windows steps are standard but haven't yet been tested on a Windows computer. Python 3.10 and 3.11 haven't been tested.
 
 ## Running the tests (for whoever maintains the tool)
 The tests need one extra package, pytest. The tool itself doesn't need it. From the tool's folder:
