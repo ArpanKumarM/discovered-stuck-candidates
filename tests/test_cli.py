@@ -413,13 +413,29 @@ def test_no_temp_files_after_success_or_failure(tmp_path):
 # --- filesystem problems give a message, never a traceback ------------------
 
 def test_symlink_loop_at_out(tmp_path):
+    """Either outcome is safe, and which one happens depends on the Python
+    version: 3.12's Path.resolve() raises for a loop, so the run stops with a
+    plain error (exit 2); 3.13's doesn't, so the final save finds the name taken
+    and the report goes to a numbered name (exit 0). Both must leave the
+    symlink untouched, overwrite nothing and show no traceback."""
     loop = tmp_path / "loop.html"
     loop.symlink_to(loop)
+    bystander = tmp_path / "notes.html"
+    bystander.write_bytes(UNRELATED)
     code, stdout, stderr = run_cli(SAMPLE, "--date", RD, "--out", loop)
-    assert code == 2
-    assert "Error:" in stderr and "Traceback" not in stderr
-    assert loop.is_symlink() and os.readlink(loop) == str(loop)
-    assert only_reports(tmp_path) == ["loop.html"]
+
+    assert "Traceback" not in stdout + stderr
+    assert loop.is_symlink() and os.readlink(loop) == str(loop)    # symlink untouched
+    assert bystander.read_bytes() == UNRELATED                      # nothing else touched
+    if code == 2:                                                   # stopped with a plain error
+        assert "Error:" in stderr
+        assert only_reports(tmp_path) == ["loop.html", "notes.html"]
+    else:                                                           # saved under a new name
+        assert code == 0
+        renamed = tmp_path / "loop (2).html"
+        assert f"{loop} already exists, so this report was saved as {renamed}" in stdout
+        assert report.REPORT_MARKER in renamed.read_text()
+        assert only_reports(tmp_path) == ["loop (2).html", "loop.html", "notes.html"]
 
 
 def test_export_is_a_folder(tmp_path):

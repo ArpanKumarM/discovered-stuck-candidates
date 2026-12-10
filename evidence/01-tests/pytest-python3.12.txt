@@ -1,5 +1,5 @@
-Recorded: 2026-12-09 18:14 MST | commit bca17d2 | Python 3.12.2 | macOS 15.7.7, Apple M3 Pro
-Command: .venv/bin/python -m pytest -v
+Recorded: 2026-12-10 11:00 MST | commit 8049cb0 + updated tests/test_cli.py::test_symlink_loop_at_out (uncommitted; application code unchanged since e787724) | Python 3.12.2 | macOS 15.7.7, Apple M3 Pro
+Command: python -m pytest -v
 
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.2, pytest-9.2.0, pluggy-1.7.0 -- /Users/arpanmahapatra/Desktop/discovered-exercise/.venv/bin/python
@@ -324,4 +324,4 @@ tests/test_rules.py::test_summary_for_empty_ingest PASSED                [ 99%]
 tests/test_rules.py::test_sample_matches_expected PASSED                 [ 99%]
 tests/test_rules.py::test_sample_other_applications_page_only PASSED     [100%]
 
-============================= 315 passed in 2.27s ==============================
+============================= 315 passed in 2.30s ==============================
