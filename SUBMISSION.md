@@ -8,7 +8,7 @@
 | The DoD as written before any code | Tag `dod-baseline` (commit `e649797`): `git show dod-baseline:DEFINITION_OF_DONE.md`. Later changes: `git log -p DEFINITION_OF_DONE.md` |
 | Evidence that it works, and what wasn't tested | `evidence/README.md` |
 | What I'd build next, and reuse across customers | `NOTE.md` |
-| Raw agent logs | *Provisional: how the logs will be shared is not finalised yet.* Collected so far: Claude Code (main session, a short earlier session, 7 subagent transcripts) and Codex (one session with 4 review rounds, plus its built-in approval reviewer) |
+| Agent session logs | Supplied separately as a ZIP, not in this repository. Contents: Claude Code (main session, a short earlier session, 7 subagent transcripts) and Codex (one session with 4 review rounds, plus its built-in approval reviewer). **The logs carry limited privacy redactions** of information unrelated to this exercise: a personal email address, account IDs, the names of other personal projects, the machine hostname, and the descriptions of unused connectors that the tools inject automatically. Each is replaced by a labelled placeholder such as `[REDACTED_PERSONAL_EMAIL]`. **No development history was removed:** every prompt, response, mistake, correction, tool call, tool result, test run and review is still there, in the original order and JSONL structure. The unredacted originals are preserved. `REDACTION_MANIFEST.md` in the ZIP lists the redacted categories and counts, and the checks run against the originals. |
 
 ## Assumptions
 You asked me to continue with my own assumptions and discuss them in the feedback round. I've treated that as approval to proceed, not as confirmation of the assumptions. The main ones (DoD §3–§4, marked [A]):

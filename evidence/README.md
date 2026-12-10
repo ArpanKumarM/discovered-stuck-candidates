@@ -1,6 +1,6 @@
 # Verification evidence
 
-How the tool was checked, and what hasn't been checked yet. The raw agent session logs, submitted separately, show the process in full.
+How the tool was checked, and what hasn't been checked yet. The agent session logs, submitted separately, show the process in full. They carry only limited privacy redactions; see `SUBMISSION.md`.
 
 ## Contents
 | Folder | What it shows | When recorded |

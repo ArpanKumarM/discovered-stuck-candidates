@@ -191,7 +191,7 @@ These use `data/sample.csv` with the report date set to **2026-12-01**, unless s
 - [x] This Definition of Done, written before building (tag `dod-baseline`), with the customer questions.
 - [x] Short write-up for Discovered (`SUBMISSION.md`).
 - [x] Evidence: test output, plus screenshots or a recording against the sample file **and** messy test files (`evidence/`).
-- [ ] Raw, **unedited** agent session logs (Claude Code and the Codex reviews). *Collected outside the repo; the final copy of the main session must be taken after it ends.*
+- [ ] Agent session logs (Claude Code and the Codex reviews), with all development history intact and only limited privacy redactions of unrelated information (listed in the logs' redaction manifest; originals preserved). *Collected and redacted outside the repo; not yet sent.*
 - [x] Half-page note: what we'd build next, and what can be reused across the other 200 customers (`NOTE.md`).
 - [x] Only made-up data in the repo and evidence. *(Scanned for credentials and personal data before committing.)*
 - [ ] Timed fresh-machine setup recorded (AC21). *Partly: a clean environment on the development Mac only (`evidence/04-clean-environment/`). Not a fresh machine, and not Windows.*
