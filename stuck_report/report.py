@@ -21,7 +21,7 @@ from __future__ import annotations
 import html
 
 from .models import (MANAGER_VISIBLE_NOTICES, Decision, Notice, NoticeKind,
-                     Outcome, Reason, Row, Summary, normalize_email,
+                     Outcome, Reason, Row, Summary, match_status,
                      normalize_text)
 from .rules import LIMITS, NEXT_ACTIONS, reason_text
 
@@ -86,7 +86,6 @@ _FILE_NOTICE_TITLES: dict[NoticeKind, str] = {
     NoticeKind.UNKNOWN_COLUMNS: "Columns not used",
     NoticeKind.BLANK_LINES: "Blank lines skipped",
     NoticeKind.NAME_MISSING: "Candidate name missing",
-    NoticeKind.OTHER_APPLICATIONS: "Also applied for other jobs",
 }
 
 _OUTCOME_LABEL = {
@@ -153,6 +152,12 @@ textarea[readonly]{resize:vertical;line-height:1.45;font-size:14px}
 .copy-status{font-size:13px;color:var(--green);font-weight:600}
 .copy-status:empty{display:none}
 .copy-status.failed{color:var(--red)}
+.overdue{background:var(--amber-bg);border:1px solid #fed7aa;border-left:4px solid var(--amber);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.overdue h3{font-size:14px;color:var(--amber);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.overdue ul{margin:6px 0 0;padding-left:18px}.overdue li{margin:4px 0}
+.overdue .blocker{color:var(--amber);font-weight:600}
+.tag.over{background:var(--amber-bg);color:var(--amber);font-weight:600}
+.card .sub.over{color:var(--amber);font-weight:600}
 .common{background:var(--violet-bg);border:1px solid #ddd6fe;border-radius:10px;padding:12px 16px;margin-bottom:14px}
 .common h3{font-size:14px;color:var(--violet);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .common ul{margin:0;padding-left:18px}
@@ -241,6 +246,7 @@ function copyMessage(id){
   else{fallback();}
 }
 function openAccounting(){var d=document.querySelector('#accounting details');if(d){d.open=true;}}
+function openItem(id){filterReview('all');var d=document.getElementById(id);if(d){d.open=true;}}
 function filterReview(reason){
   var items=document.querySelectorAll('#needs-review .item');var shown=0;
   items.forEach(function(it){var on=reason==='all'||(' '+it.getAttribute('data-reasons')+' ').indexOf(' '+reason+' ')>=0;
@@ -272,6 +278,15 @@ def _lines_text(lines: tuple[int, ...] | list[int]) -> str:
 
 def _clean(text: str) -> str:
     return " ".join(text.split())
+
+
+def _message_who(row: Row) -> str:
+    """Candidate in a manager's message: name plus email, so two people with
+    the same name (even for the same job) can be told apart."""
+    name, email = _clean(row.name), row.email.strip()
+    if name and email:
+        return f"{name} ({email})"
+    return _display_name(row)
 
 
 def _display_name(row: Row) -> str:
@@ -353,7 +368,7 @@ def manager_message(manager: str, decisions: list[Decision], summary: Summary) -
     ]
     for i, d in enumerate(decisions, 1):
         row = d.application.row
-        out.append(f"{i}. {_display_name(row)} - {_clean(row.job_title)}")
+        out.append(f"{i}. {_message_who(row)} - {_clean(row.job_title)}")
         out.append(f"   {_stuck_reason(d)}")
         action = _next_action(d)
         if action:
@@ -395,6 +410,7 @@ def _header(summary: Summary, n_messages: int, n_review: int) -> list[str]:
 def _summary_section(summary: Summary) -> list[str]:
     a = summary.accounting
     managers = summary.stuck_by_manager()
+    n_over = len(over_limit_in_review(summary.needs_review()))
     ok = (a.input_rows == a.duplicates_removed + a.rows_in_applications
           and a.applications == a.stuck + a.on_track + a.rejected + a.needs_review)
     return [
@@ -404,7 +420,9 @@ def _summary_section(summary: Summary) -> list[str]:
         f'<span class="label">Stuck</span>'
         f'<span class="sub">across {esc(_plural(len(managers), "hiring manager"))}</span></a>',
         f'<a class="card review" href="#needs-review"><span class="num">{esc(a.needs_review)}</span>'
-        f'<span class="label">Needs review</span><span class="sub">fix in Discovered</span></a>',
+        f'<span class="label">Needs review</span><span class="sub">fix in Discovered</span>'
+        + (f'<span class="sub over">incl. {esc(n_over)} over the limit</span>' if n_over else "")
+        + "</a>",
         f'<div class="card ok"><span class="num">{esc(a.on_track)}</span>'
         f'<span class="label">On track</span><span class="sub">no action needed</span></div>',
         f'<div class="card rejected"><span class="num">{esc(a.rejected)}</span>'
@@ -465,6 +483,45 @@ def _messages_section(summary: Summary) -> list[str]:
     return out
 
 
+def over_limit_in_review(items: list[Decision]) -> list[Decision]:
+    """Review items already over their status limit. Presentation only: they
+    stay counted in Needs review (never in Stuck). Conflicts are excluded
+    explicitly: their rows disagree, so being over the limit isn't established."""
+    return [d for d in items
+            if d.outcome is Outcome.NEEDS_REVIEW and d.is_over_limit is True
+            and Reason.CONFLICT not in d.reasons and Reason.UNREADABLE_ROW not in d.reasons]
+
+
+def _over_limit_box(items: list[Decision], over: list[Decision]) -> list[str]:
+    if not over:
+        return []
+    index = {id(d): i for i, d in enumerate(items, 1)}
+    out = ['<div class="overdue" id="over-limit">',
+           f"<h3>Over the limit, but not in any message ({esc(len(over))})</h3>",
+           '<p class="hint">These have been in their status longer than the limit, but can\'t go '
+           "in a manager's message until the problem shown is fixed. They are counted in "
+           "Needs review only, not in Stuck.</p>", "<ul>"]
+    for d in sorted(over, key=lambda d: -(d.days_in_status or 0)):
+        r = d.application.row
+        blockers = ", ".join(REASON_TAG[x].lower() for x in d.reasons)
+        out.append(f'<li><a href="#review-{index[id(d)]}" onclick="openItem(\'review-{index[id(d)]}\')">{esc(_lines_text(d.application.lines).capitalize())}</a> '
+                   f"&middot; <strong>{esc(_display_name(r))}</strong> &middot; {esc(_job(r))}: "
+                   f"{esc(_stuck_reason(d))} &middot; <span class=\"blocker\">{esc(blockers)}</span></li>")
+    out += ["</ul>", "</div>"]
+    return out
+
+
+def _unknown_statuses(d: Decision) -> list[str]:
+    """Every distinct unrecognised status across the application's rows (a
+    conflict has several rows), in file order."""
+    found: list[str] = []
+    for r in d.application.rows:
+        value = _clean(r.status)
+        if r.readable and value and match_status(r.status) is None and value not in found:
+            found.append(value)
+    return found
+
+
 def _common_issues(summary: Summary, items: list[Decision]) -> list[str]:
     """Patterns shared by several review items, e.g. every Electrician without
     a manager. Grouping only; counts come from the review items themselves."""
@@ -481,12 +538,13 @@ def _common_issues(summary: Summary, items: list[Decision]) -> list[str]:
                 continue   # conflicts are listed first anyway; unreadable lines are one-offs
             r = d.application.row
             if reason is Reason.MISSING_MANAGER:
-                detail = _clean(r.job_title)
+                details = [_clean(r.job_title)]
             elif reason is Reason.UNKNOWN_STATUS:
-                detail = _clean(r.status)
+                details = _unknown_statuses(d)
             else:
-                detail = ""
-            groups.setdefault((reason, detail), []).append(d)
+                details = [""]
+            for detail in details:
+                groups.setdefault((reason, detail), []).append(d)
 
     lines = []
     order = list(Reason)
@@ -538,7 +596,7 @@ def _rows_table(rows: list[Row]) -> list[str]:
     return out
 
 
-def _review_item(i: int, d: Decision) -> list[str]:
+def _review_item(i: int, d: Decision, over: bool = False) -> list[str]:
     app = d.application
     conflict = Reason.CONFLICT in d.reasons
     r0 = app.row
@@ -550,9 +608,11 @@ def _review_item(i: int, d: Decision) -> list[str]:
     for reason in d.reasons:
         label = REASON_TAG[reason]
         if reason is Reason.UNKNOWN_STATUS:
-            label += f': "{_clean(r0.status)}"'
+            label += ": " + ", ".join(f'"{v}"' for v in _unknown_statuses(d))
         cls = "tag conflict" if reason is Reason.CONFLICT else "tag"
         tags.append(f'<span class="{cls}">{esc(label)}</span>')
+    if over:
+        tags.append('<span class="tag over">Over the limit</span>')
     reasons_attr = " ".join(r.value for r in d.reasons)
     out = [
         f'<details class="item{" conflict" if conflict else ""}" id="review-{i}" '
@@ -578,6 +638,9 @@ def _review_item(i: int, d: Decision) -> list[str]:
     for n in d.notices:
         title = _FILE_NOTICE_TITLES.get(n.kind, "Note")
         out.append(f'<p class="note"><strong>{esc(title)}:</strong> {esc(n.message)}</p>')
+    if d.group is not None:   # constant size: the shared list is shown once, in Notes
+        out.append('<p class="note"><strong>Also applied for other jobs:</strong> '
+                   'see <a href="#notes">Notes for you</a>.</p>')
     out += ["</div>", "</details>"]
     return out
 
@@ -592,6 +655,8 @@ def _review_section(summary: Summary) -> list[str]:
     out.append(f'<p class="hint">{esc(_plural(len(items), "record"))} could not be checked '
                "automatically. Fix them in Discovered and they will be checked next time. "
                "Click a row for details. Line numbers refer to the export file (the header is line 1).</p>")
+    over = over_limit_in_review(items)
+    out += _over_limit_box(items, over)
     out += _common_issues(summary, items)
 
     counts: dict[Reason, int] = {}
@@ -610,22 +675,12 @@ def _review_section(summary: Summary) -> list[str]:
     out.append("</div>")
 
     out.append('<div class="review-list">')
+    over_ids = {id(d) for d in over}
     for i, d in enumerate(items, 1):
-        out += _review_item(i, d)
+        out += _review_item(i, d, id(d) in over_ids)
     out.append("</div>")
     out.append("</section>")
     return out
-
-
-def _multi_job_groups(summary: Summary) -> list[list[Decision]]:
-    """Applications grouped by candidate email, for candidates with 2+ applications."""
-    groups: dict[str, list[Decision]] = {}
-    for d in summary.decisions:
-        r = d.application.row
-        email = normalize_email(r.email) if r.readable else ""
-        if email:
-            groups.setdefault(email, []).append(d)
-    return [ds for ds in groups.values() if len(ds) > 1]
 
 
 def _application_label(d: Decision) -> str:
@@ -637,7 +692,7 @@ def _application_label(d: Decision) -> str:
 
 
 def _notes_section(summary: Summary) -> list[str]:
-    groups = _multi_job_groups(summary)
+    groups = summary.candidate_groups
     nameless = [d for d in summary.decisions
                 if any(n.kind is NoticeKind.NAME_MISSING for n in d.notices)]
     if not groups and not nameless:
@@ -649,11 +704,12 @@ def _notes_section(summary: Summary) -> list[str]:
                 f"<h3>{esc(_plural(len(groups), 'candidate'))} applied for more than one job</h3>",
                 '<div class="table-wrap"><table>',
                 "<tr><th>Candidate</th><th>Applications</th></tr>"]
-        for ds in groups:
-            name = next((_clean(d.application.row.name) for d in ds if _clean(d.application.row.name)),
-                        ds[0].application.row.email.strip())
-            apps = "<br>".join(esc(_application_label(d)) for d in ds)
-            out.append(f"<tr><td>{esc(name)}</td><td>{apps}</td></tr>")
+        for g in groups:
+            apps = [esc(_application_label(summary.decisions[i])) for i in g.decision_indexes]
+            if g.unknown_job_records:
+                apps.append(f'<span class="outcome">plus {esc(_plural(g.unknown_job_records, "record"))} '
+                            "with no job title</span>")
+            out.append(f"<tr><td>{esc(g.name or g.email)}</td><td>{'<br>'.join(apps)}</td></tr>")
         out += ["</table></div>", "</div>"]
     if nameless:
         out += ['<div class="panel">',

@@ -177,7 +177,6 @@ class DuplicateRemoved:
 
 class NoticeKind(str, Enum):
     NAME_MISSING = "name_missing"                     # shown in manager message and page
-    OTHER_APPLICATIONS = "other_applications"         # office-manager page ONLY
     DUPLICATE_REMOVED = "duplicate_removed"           # page summary
     IGNORED_FIELDS_DIFFER = "ignored_fields_differ"   # page summary
     UNKNOWN_COLUMNS = "unknown_columns"               # page summary
@@ -242,6 +241,19 @@ class Decision:
     next_action: str | None = None          # set when outcome is STUCK
     manager: str = ""                       # display spelling ("" if missing)
     notices: list[Notice] = field(default_factory=list)
+    group: int | None = None                # index into Summary.candidate_groups, if any
+
+
+@dataclass(frozen=True)
+class CandidateGroup:
+    """One candidate (by email) who applied for two or more *different, known*
+    job titles. Stored once on the Summary, so the size of the shared
+    information grows linearly with the number of applications; each Decision
+    refers to its group by index (Decision.group). Office-manager page only."""
+    email: str                         # normalized email
+    name: str                          # first non-blank candidate name ("" if none)
+    decision_indexes: tuple[int, ...]  # into Summary.decisions, file order, known job titles only
+    unknown_job_records: int = 0       # same email, blank job title (not counted as jobs)
 
 
 @dataclass
@@ -279,6 +291,7 @@ class Summary:
     blank_lines: int
     notices: list[Notice]              # file-level notices (page summary only)
     empty: bool = False
+    candidate_groups: list[CandidateGroup] = field(default_factory=list)
 
     def stuck_by_manager(self) -> dict[str, list[Decision]]:
         """Stuck decisions grouped by normalized manager name, keyed by the first

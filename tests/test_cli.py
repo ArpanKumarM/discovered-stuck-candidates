@@ -1,6 +1,8 @@
 """End-to-end tests through the command line (python -m stuck_report)."""
 
+import errno
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -32,10 +34,10 @@ MESSY_REVIEW_REASONS = dict(
 )
 
 
-def run_cli(*args, cwd=ROOT):
+def run_cli(*args, cwd=ROOT, timeout=60):
     """Run the real command in a subprocess, as the office manager would."""
     proc = subprocess.run([sys.executable, "-m", "stuck_report", *map(str, args)],
-                          cwd=cwd, capture_output=True, text=True,
+                          cwd=cwd, capture_output=True, text=True, timeout=timeout,
                           env={"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin"})
     return proc.returncode, proc.stdout, proc.stderr
 
@@ -243,12 +245,19 @@ def test_refuses_same_file_even_with_html_name(tmp_path):
     assert sha(export) == before
 
 
-def test_refuses_to_overwrite_a_file_it_did_not_make(tmp_path):
+def test_never_overwrites_a_file_it_did_not_make(tmp_path):
+    # Was test_refuses_to_overwrite_a_file_it_did_not_make (exit 2). Now nothing
+    # is ever overwritten, so the report is saved under a free numbered name.
     other = tmp_path / "notes.html"
     other.write_text("<html>my own notes</html>")
-    code, _, stderr = run_cli(SAMPLE, "--date", RD, "--out", other)
-    assert code == 2 and "not made by this tool" in stderr
+    code, stdout, stderr = run_cli(SAMPLE, "--date", RD, "--out", other)
+    assert code == 0, stderr
     assert other.read_text() == "<html>my own notes</html>"
+    renamed = tmp_path / "notes (2).html"
+    assert report.REPORT_MARKER in renamed.read_text()
+    assert (f"{other} already exists, so this report was saved as {renamed} instead."
+            in stdout)
+    assert f"Report written: {renamed}" in stdout
 
 
 def test_failed_run_never_touches_a_file_it_did_not_make(tmp_path):
@@ -261,11 +270,171 @@ def test_failed_run_never_touches_a_file_it_did_not_make(tmp_path):
     assert other.read_text() == "<html>my own notes</html>"
 
 
-def test_replaces_its_own_earlier_report(tmp_path):
+def test_running_twice_keeps_the_first_report(tmp_path):
+    # Was test_replaces_its_own_earlier_report: earlier reports are no longer replaced.
     out = tmp_path / "r.html"
     assert run_cli(SAMPLE, "--date", "2026-11-30", "--out", out)[0] == 0
+    first = out.read_bytes()
+    code, stdout, _ = run_cli(SAMPLE, "--date", RD, "--out", out)
+    assert code == 0
+    assert out.read_bytes() == first
+    second = tmp_path / "r (2).html"
+    assert RD in second.read_text()
+    assert f"so this report was saved as {second}" in stdout
     assert run_cli(SAMPLE, "--date", RD, "--out", out)[0] == 0
-    assert RD in out.read_text()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["r (2).html", "r (3).html", "r.html"]
+
+
+def test_default_name_taken_twice_over(tmp_path):
+    name = f"stuck-candidates-{RD}"
+    assert run_cli(SAMPLE, "--date", RD, "--out", tmp_path)[0] == 0
+    assert run_cli(SAMPLE, "--date", RD, "--out", tmp_path)[0] == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == [f"{name} (2).html", f"{name}.html"]
+
+
+# --- the output path is never overwritten, even if it appears mid-run -------
+
+UNRELATED = b"<html>someone else's file, created while the report was running</html>"
+
+
+def only_reports(folder: Path) -> list[str]:
+    """All names in folder; fails if a temp file was left behind."""
+    names = sorted(p.name for p in folder.iterdir())
+    assert not [n for n in names if n.endswith(".tmp") or n.startswith(".stuck-report-")]
+    return names
+
+
+def test_file_appearing_during_processing_is_not_overwritten(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "r.html"
+    real_read = cli.ingest.read
+
+    def read_and_meanwhile_create(path):
+        result = real_read(path)
+        out.write_bytes(UNRELATED)                   # someone saves a file there now
+        return result
+    monkeypatch.setattr(cli.ingest, "read", read_and_meanwhile_create)
+    assert cli.main([str(SAMPLE), "--date", RD, "--out", str(out)]) == 0
+    stdout = capsys.readouterr().out
+    assert out.read_bytes() == UNRELATED
+    renamed = tmp_path / "r (2).html"
+    assert report.REPORT_MARKER in renamed.read_text()
+    assert f"{out} already exists, so this report was saved as {renamed} instead." in stdout
+    assert only_reports(tmp_path) == ["r (2).html", "r.html"]
+
+
+def test_file_appearing_at_the_final_step_is_not_overwritten(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "r.html"
+    real_link = os.link
+    calls = []
+
+    def link_after_someone_else(src, dst, *a, **k):
+        calls.append(Path(dst).name)
+        assert Path(src).is_file()                   # temp file already written in full
+        if Path(dst) == out:
+            out.write_bytes(UNRELATED)               # target appears just before publishing
+        return real_link(src, dst, *a, **k)
+    monkeypatch.setattr(cli.os, "link", link_after_someone_else)
+    assert cli.main([str(SAMPLE), "--date", RD, "--out", str(out)]) == 0
+    assert calls == ["r.html", "r (2).html"]
+    assert out.read_bytes() == UNRELATED
+    assert "saved as" in capsys.readouterr().out
+    assert only_reports(tmp_path) == ["r (2).html", "r.html"]
+
+
+@pytest.mark.parametrize("err", [errno.ENOTSUP, errno.EPERM, errno.EXDEV])
+def test_fails_cleanly_where_hard_links_are_not_supported(tmp_path, monkeypatch, capsys, err):
+    """No fallback: without atomic publication the run fails, publishes
+    nothing, leaves no partial file and touches no existing file."""
+    def no_links(*a, **k):
+        raise OSError(err, os.strerror(err))
+    monkeypatch.setattr(cli.os, "link", no_links)
+    out = tmp_path / "r.html"
+    earlier = tmp_path / "r (2).html"
+    out.write_bytes(UNRELATED)
+    earlier.write_bytes(UNRELATED)
+    assert cli.main([str(SAMPLE), "--date", RD, "--out", str(out)]) == 2
+    err_text = capsys.readouterr().err
+    assert "can't save the report safely" in err_text and "nothing was saved there" in err_text
+    assert "No new report was generated." in err_text and "Traceback" not in err_text
+    assert out.read_bytes() == UNRELATED and earlier.read_bytes() == UNRELATED
+    assert only_reports(tmp_path) == ["r (2).html", "r.html"]   # nothing new, no temp file
+
+
+def test_no_exclusive_create_fallback_exists():
+    src = Path(cli.__file__).read_text()
+    assert "O_EXCL" not in src and "_create_exclusively" not in src
+
+
+def test_temp_cleanup_failure_after_success_is_a_warning_not_a_failure(tmp_path, monkeypatch, capsys):
+    real_unlink = os.unlink
+    def unlink_fails_for_temp(path, *a, **k):
+        if Path(path).name.startswith(".stuck-report-"):
+            raise PermissionError(errno.EACCES, "Permission denied")
+        return real_unlink(path, *a, **k)
+    monkeypatch.setattr(cli.os, "unlink", unlink_fails_for_temp)
+    out = tmp_path / "r.html"
+    assert cli.main([str(SAMPLE), "--date", RD, "--out", str(out)]) == 0
+    captured = capsys.readouterr()
+    assert f"Report written: {out}" in captured.out
+    assert report.REPORT_MARKER in out.read_text()
+    assert "Warning: the report was saved, but a temporary file could not be removed" in captured.err
+    assert "No new report" not in captured.err and "could not be saved" not in captured.err
+    leftovers = [p for p in tmp_path.iterdir() if p.name.startswith(".stuck-report-")]
+    assert len(leftovers) == 1 and leftovers[0].name in captured.err
+
+
+def test_temp_cleanup_failure_after_failed_publish_keeps_the_real_error(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli.os, "link", lambda *a, **k: (_ for _ in ()).throw(
+        OSError(errno.ENOTSUP, "Operation not supported")))
+    real_unlink = os.unlink
+    def unlink_fails_for_temp(path, *a, **k):
+        if Path(path).name.startswith(".stuck-report-"):
+            raise PermissionError(errno.EACCES, "Permission denied")
+        return real_unlink(path, *a, **k)
+    monkeypatch.setattr(cli.os, "unlink", unlink_fails_for_temp)
+    out = tmp_path / "r.html"
+    assert cli.main([str(SAMPLE), "--date", RD, "--out", str(out)]) == 2
+    err_text = capsys.readouterr().err
+    assert "can't save the report safely" in err_text
+    assert "temporary file could not be removed" in err_text
+    assert "No new report was generated." in err_text
+    assert not out.exists()
+
+
+def test_no_temp_files_after_success_or_failure(tmp_path):
+    out_dir = tmp_path / "out"
+    assert run_cli(SAMPLE, "--date", RD, "--out", out_dir / "r.html")[0] == 0
+    broken = tmp_path / "broken.csv"
+    broken.write_bytes(b"\x00")
+    assert run_cli(broken, "--date", RD, "--out", out_dir / "r.html")[0] == 2
+    assert only_reports(out_dir) == ["r.html"]
+
+
+# --- filesystem problems give a message, never a traceback ------------------
+
+def test_symlink_loop_at_out(tmp_path):
+    loop = tmp_path / "loop.html"
+    loop.symlink_to(loop)
+    code, stdout, stderr = run_cli(SAMPLE, "--date", RD, "--out", loop)
+    assert code == 2
+    assert "Error:" in stderr and "Traceback" not in stderr
+    assert loop.is_symlink() and os.readlink(loop) == str(loop)
+    assert only_reports(tmp_path) == ["loop.html"]
+
+
+def test_export_is_a_folder(tmp_path):
+    code, _, stderr = run_cli(tmp_path, "--date", RD, "--out", tmp_path / "r.html", timeout=20)
+    assert code == 2 and "is a folder" in stderr and "Traceback" not in stderr
+    assert not (tmp_path / "r.html").exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes not available")
+def test_export_is_a_named_pipe(tmp_path):
+    fifo = tmp_path / "export.csv"
+    os.mkfifo(fifo)
+    code, _, stderr = run_cli(fifo, "--date", RD, "--out", tmp_path / "r.html", timeout=20)
+    assert code == 2 and "not a regular file" in stderr and "Traceback" not in stderr
+    assert only_reports(tmp_path) == ["export.csv"]
 
 
 def test_unwritable_output_location(tmp_path):

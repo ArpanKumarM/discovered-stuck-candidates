@@ -77,15 +77,36 @@ def test_missing_identity_beats_rejected():
 
 # --- precedence 2: conflict -------------------------------------------------
 
-def test_conflict_lists_only_conflict_and_no_row_fields():
+def test_conflict_lists_every_data_problem_of_its_rows_and_no_row_fields():
     a = app(row(line=6, status="Interview Scheduled", manager=""),
             row(line=48, status="New candidate", status_date="bad"), conflict=True)
     dec = decide(a, RD)
     assert dec.outcome is Outcome.NEEDS_REVIEW
-    assert dec.reasons == (Reason.CONFLICT,)
+    assert dec.reasons == (Reason.CONFLICT, Reason.MISSING_MANAGER, Reason.INVALID_DATE)
     assert dec.status is None and dec.parsed_date is None
     assert dec.days_in_status is None and dec.is_over_limit is None
     assert dec.manager == ""
+
+
+def test_conflict_without_other_problems_lists_only_conflict():
+    a = app(row(line=2, status="Offer Sent"), row(line=3, status="New candidate"), conflict=True)
+    assert decide(a, RD).reasons == (Reason.CONFLICT,)
+
+
+def test_conflict_hidden_problems_regression():
+    # Codex repro: row A has no manager and an impossible date; row B has an
+    # unknown status and no date. Every problem must be listed, once each.
+    a = app(row(line=2, manager="", status_date="impossible"),
+            row(line=3, status="Hired", status_date=""), conflict=True)
+    assert decide(a, RD).reasons == (Reason.CONFLICT, Reason.UNKNOWN_STATUS,
+                                     Reason.MISSING_MANAGER, Reason.MISSING_DATE,
+                                     Reason.INVALID_DATE)
+
+
+def test_conflict_rejected_row_skips_manager_and_date_checks():
+    a = app(row(line=2, status="Rejected", manager="", status_date=""),
+            row(line=3, status="Offer Sent"), conflict=True)
+    assert decide(a, RD).reasons == (Reason.CONFLICT,)
 
 
 def test_conflict_beats_rejected():
@@ -247,24 +268,53 @@ def test_summarize_no_file_notices_when_clean():
     assert s.notices == []
 
 
-def test_other_applications_notice():
+def test_candidate_groups_stored_once():
     a1 = row(line=2, email="Lena@Example.com", job_title="Plumber")
     a2 = row(line=3, email=" lena@example.com ", job_title="Electrician")
     a3 = row(line=4, email="lena@example.com", job_title="")        # no identity, same email
     b = row(line=5, email="other@example.com")
     apps = [app(a1), app(a2), app(a3), app(b)]
     s = summarize(ingest_of([a1, a2, a3, b]), ResolveResult(apps, []), RD, "f.csv")
-    first = [n for n in s.decisions[0].notices if n.kind is NoticeKind.OTHER_APPLICATIONS]
-    assert len(first) == 1
-    assert "Electrician" in first[0].message and "(no job title)" in first[0].message
-    assert first[0].lines == (3, 4)
-    # self-contained: the report lists these notes away from the candidate,
-    # so the message itself must say who, which job and which line
-    assert first[0].message.startswith(f"{a1.name} (Plumber, line 2) also applied for:")
-    assert "Electrician (line 3)" in first[0].message
-    assert all(n.kind is not NoticeKind.OTHER_APPLICATIONS for n in s.decisions[3].notices)
-    # outcomes are not changed by the notice
+    assert len(s.candidate_groups) == 1
+    g = s.candidate_groups[0]
+    assert g.email == "lena@example.com" and g.name == a1.name
+    assert g.decision_indexes == (0, 1)          # known job titles only
+    assert g.unknown_job_records == 1
+    assert [dec.group for dec in s.decisions] == [0, 0, 0, None]
+    # nothing repeated per application, and outcomes are not changed
+    assert all(not dec.notices for dec in s.decisions)
     assert s.decisions[0].outcome is Outcome.ON_TRACK
+
+
+def test_unknown_job_titles_never_make_a_multi_job_group():
+    # Codex repro: the same email twice with a blank job title
+    r1, r2 = row(line=2, job_title=""), row(line=3, job_title="  ")
+    s = summarize(ingest_of([r1, r2]), ResolveResult([app(r1), app(r2)], []), RD, "f.csv")
+    assert s.candidate_groups == []
+    # one known title plus unknown ones is still only one known job
+    r3 = row(line=4, job_title="Plumber")
+    s = summarize(ingest_of([r1, r2, r3]),
+                  ResolveResult([app(r1), app(r2), app(r3)], []), RD, "f.csv")
+    assert s.candidate_groups == []
+
+
+def test_same_job_title_spelled_differently_is_one_job():
+    r1 = row(line=2, job_title="Plumber")
+    r2 = row(line=3, job_title="  plumber ", email="other@example.com")
+    r3 = row(line=4, job_title="PLUMBER")       # same email as r1, normalizes to same title
+    s = summarize(ingest_of([r1, r2, r3]),
+                  ResolveResult([app(r1), app(r2), app(r3)], []), RD, "f.csv")
+    assert s.candidate_groups == []
+
+
+def test_candidate_groups_scale_linearly_with_shared_email():
+    # 12,000 applications from one email: the shared information is stored
+    # once (one group), not copied onto every application (12,000^2).
+    rows = [row(line=i + 2, job_title=f"Job {i}") for i in range(12_000)]
+    s = summarize(ingest_of(rows), ResolveResult([app(r) for r in rows], []), RD, "f.csv")
+    assert len(s.candidate_groups) == 1
+    assert len(s.candidate_groups[0].decision_indexes) == 12_000
+    assert all(not dec.notices for dec in s.decisions)
 
 
 def test_accounting_check_is_called():
@@ -348,12 +398,9 @@ def test_sample_matches_expected():
 
 def test_sample_other_applications_page_only():
     s = sample_summary()
-    flagged = {}
-    for dec in s.decisions:
-        if any(n.kind is NoticeKind.OTHER_APPLICATIONS for n in dec.notices):
-            e = dec.application.key[0]
-            flagged[e] = flagged.get(e, 0) + 1
+    flagged = {g.email: len(g.decision_indexes) for g in s.candidate_groups}
     assert flagged == expected_sample.MULTI_JOB_CANDIDATES
+    assert all(g.unknown_job_records == 0 for g in s.candidate_groups)
     # no blank names in the sample
     assert all(n.kind is not NoticeKind.NAME_MISSING
                for dec in s.decisions for n in dec.notices)

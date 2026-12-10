@@ -178,13 +178,69 @@ def test_duplicate_required_column_named():
     assert '"Status"' in msg and "more than once" in msg
 
 
-def test_duplicate_unknown_or_optional_columns_are_not_errors():
-    result = ingest.parse_bytes(csv_bytes(
-        HEADER + ",Notes,Notes,Assessment Score,Assessment Score",
-        R1 + ",n1,n2,10,20",
-    ))
-    assert result.ignored_columns == ["Notes"]
-    assert result.rows[0].extras == {"Notes": "n1", "Assessment Score": "10"}
+def test_duplicate_required_column_wording_unchanged():
+    msg = error_of(csv_bytes(HEADER + ",Email", R1 + ",x@y.z"))
+    assert msg == ('The column "Email" appears more than once in the header row. '
+                   'Please remove the extra copy and try again.')
+
+
+def test_duplicate_optional_column_is_error():
+    # Regression: the second "Assessment Score" column was silently dropped.
+    msg = error_of(csv_bytes(
+        HEADER + ",Notes,Assessment Score,Assessment Score", R1 + ",FIRST,10,85"))
+    assert msg == ('The column "Assessment Score" appears more than once in the '
+                   'header row. Please remove the extra copy and try again.')
+
+
+@pytest.mark.parametrize("second", ["Notes", " notes ", "NOTES"])
+def test_duplicate_unknown_column_is_error(second):
+    msg = error_of(csv_bytes(HEADER + ",Notes," + second, R1 + ",n1,n2"))
+    assert '"Notes"' in msg and "more than once" in msg
+
+
+def test_several_duplicate_columns_all_named():
+    msg = error_of(csv_bytes(
+        HEADER + ",Notes,Status,notes,Assessment Score,assessment score",
+        R1 + ",a,b,c,d,e"))
+    for name in ("Notes", "Status", "Assessment Score"):
+        assert f'"{name}"' in msg
+    assert "each appear more than once" in msg
+
+
+def test_blank_header_cells_kept_as_unnamed_columns():
+    result = ingest.parse_bytes(csv_bytes(HEADER + ",,", R1 + ",left,right", R2 + ",,"))
+    names = ["(unnamed column 7)", "(unnamed column 8)"]
+    assert result.ignored_columns == names
+    assert result.rows[0].extras == {names[0]: "left", names[1]: "right"}
+    assert result.rows[1].extras == {names[0]: "", names[1]: ""}
+    assert fields(result.rows[0]) == tuple(R1.split(","))
+    assert result.columns == HEADER.split(",") + ["", ""]
+    assert set(result.ignored_columns) <= set(result.rows[0].extras)
+
+
+def test_whitespace_only_header_cell_is_unnamed():
+    result = ingest.parse_bytes(csv_bytes(" ," + HEADER, "x," + R1))
+    assert result.ignored_columns == ["(unnamed column 1)"]
+    assert result.rows[0].extras == {"(unnamed column 1)": "x"}
+
+
+@pytest.mark.parametrize("size", [131_073, 1_000_000])
+def test_very_long_cell_is_read(size):
+    # Regression: Python csv's default field limit (131,072 characters) made a
+    # long cell fail as "misplaced quote or other damage".
+    long_value = "x" * size
+    result = ingest.parse_bytes(csv_bytes(HEADER + ",Notes", R1 + "," + long_value, R2 + ",short"))
+    assert len(result.rows) == 2 and all(r.readable for r in result.rows)
+    assert result.rows[0].extras == {"Notes": long_value}
+    assert result.rows[1].extras == {"Notes": "short"}
+
+
+def test_very_long_quoted_cell_with_newlines_is_read():
+    long_value = ("line, with comma\n" * 70_000)
+    quoted = '"' + long_value + '"'
+    result = ingest.parse_bytes(csv_bytes(HEADER + ",Notes", R1 + "," + quoted, R2 + ",ok"))
+    assert result.rows[0].extras == {"Notes": long_value}
+    assert result.rows[1].line == 3 + long_value.count("\n")
 
 
 def test_no_header_row():

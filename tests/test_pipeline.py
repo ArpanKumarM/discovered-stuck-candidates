@@ -40,3 +40,31 @@ def test_genuinely_blank_lines_are_skipped_and_counted():
     assert s.blank_lines == 2
     assert s.accounting.input_rows == 1
     assert [d.outcome for d in s.decisions] == [Outcome.STUCK]
+
+
+def test_reordered_columns_give_identical_outcomes_and_messages():
+    """The sample with two extra columns, columns fully reversed. Outcomes,
+    reasons, accounting and every manager subject/message must be identical.
+    The HTML itself may differ (e.g. ignored columns are listed in file order)."""
+    import csv
+    import io
+    from pathlib import Path
+    from stuck_report import report
+
+    rows = list(csv.reader(io.StringIO(Path("data/sample.csv").read_text(encoding="utf-8"))))
+    rows = [r + ([f"x{i}", f"y{i}"] if i else ["Notes", "Source"]) for i, r in enumerate(rows)]
+
+    def run(table):
+        buf = io.StringIO()
+        csv.writer(buf).writerows(table)
+        ing = ingest.parse_bytes(buf.getvalue().encode())
+        s = rules.summarize(ing, resolve.resolve(ing.rows, RD), RD, "s.csv")
+        return (vars(s.accounting),
+                [(d.application.lines, d.outcome, d.reasons) for d in s.decisions],
+                [(report.manager_subject(m, ds, s), report.manager_message(m, ds, s))
+                 for m, ds in s.stuck_by_manager().items()])
+
+    normal = run(rows)
+    reversed_cols = run([list(reversed(r)) for r in rows])
+    assert normal == reversed_cols
+    assert normal[0]["stuck"] == 18 and len(normal[2]) == 2

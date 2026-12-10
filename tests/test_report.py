@@ -10,7 +10,7 @@ import pytest
 
 from stuck_report import report, rules
 from stuck_report.dates import parse_date
-from stuck_report.models import (Accounting, Application, Decision,
+from stuck_report.models import (CandidateGroup, normalize_email, Accounting, Application, Decision,
                                  DuplicateRemoved, Notice, NoticeKind, Outcome,
                                  Reason, Row, Status, Summary, application_key)
 
@@ -44,7 +44,11 @@ def review(a, *reasons, days=None, notices=()):
 
 
 def summary(decisions, notices=(), duplicates=(), ignored=(), blank=0, empty=False,
-            source="export.csv"):
+            source="export.csv", groups=()):
+    """groups: CandidateGroup list; each decision in a group gets .group set."""
+    for gi, g in enumerate(groups):
+        for i in g.decision_indexes:
+            decisions[i].group = gi
     count = {o: sum(d.outcome is o for d in decisions) for o in Outcome}
     rows = sum(len(d.application.rows) for d in decisions)
     acc = Accounting(input_rows=rows + len(duplicates), duplicates_removed=len(duplicates),
@@ -54,7 +58,8 @@ def summary(decisions, notices=(), duplicates=(), ignored=(), blank=0, empty=Fal
     acc.check()
     return Summary(source_name=source, report_date=REPORT_DATE, decisions=list(decisions),
                    accounting=acc, duplicates=list(duplicates), ignored_columns=list(ignored),
-                   blank_lines=blank, notices=list(notices), empty=empty)
+                   blank_lines=blank, notices=list(notices), empty=empty,
+                   candidate_groups=list(groups))
 
 
 def messages(page: str) -> dict[str, str]:
@@ -113,18 +118,16 @@ def test_ignored_columns_shown_even_without_notice():
 # --- message privacy (AC18, AC7) -------------------------------------------
 
 def test_manager_messages_only_contain_their_own_candidates():
-    other = Notice(NoticeKind.OTHER_APPLICATIONS,
-                   "ann@example.com also applied for Electrician and Plumber.", (2, 3))
     a = row(2, job="Plumber", manager="Dana Wu")
     b = row(3, job="Electrician", manager="Mike Torres", status="Interview Requested")
     c = row(4, name="Bo Li", email="bo@example.com", job="Roofer", manager="Dana Wu")
     rev = row(5, name="Cy Ng", email="cy@example.com", job="Painter", manager="")
     s = summary([
-        stuck(a, 19, notices=[other]),
-        stuck(b, 6, status=Status.INTERVIEW_REQUESTED, limit=3, notices=[other]),
+        stuck(a, 19),
+        stuck(b, 6, status=Status.INTERVIEW_REQUESTED, limit=3),
         stuck(c, 4),
         review(app(rev), Reason.MISSING_MANAGER, days=3),
-    ])
+    ], groups=[CandidateGroup(normalize_email(a.email), a.name, (0, 1))])
     page = report.render(s)
     msgs = messages(page)
     assert set(msgs) == {"Dana Wu", "Mike Torres"}
@@ -286,11 +289,12 @@ def test_no_external_resources():
 
 def test_render_is_deterministic():
     def build():
-        other = Notice(NoticeKind.OTHER_APPLICATIONS, "Also applied for Roofer.", (2, 9))
-        return summary([stuck(row(2), 19, notices=[other]), stuck(row(3, email="z@x.com",
-                        manager="Mike Torres"), 4),
-                        review(app(row(4, email="q@x.com", manager="")), Reason.MISSING_MANAGER)],
-                       ignored=["Notes"], blank=1)
+        r2, r9 = row(2), row(9, job="Roofer")
+        return summary([stuck(r2, 19), stuck(row(3, email="z@x.com", manager="Mike Torres"), 4),
+                        review(app(row(4, email="q@x.com", manager="")), Reason.MISSING_MANAGER),
+                        review(app(r9), Reason.MISSING_DATE)],
+                       ignored=["Notes"], blank=1,
+                       groups=[CandidateGroup(normalize_email(r2.email), r2.name, (0, 3))])
     assert report.render(build()) == report.render(build())
 
 
@@ -374,3 +378,179 @@ def test_see_how_link_opens_row_accounting():
     assert '<a href="#accounting" onclick="openAccounting()">see how</a>' in page
     assert "function openAccounting()" in page
     assert re.search(r'<section id="accounting">\s*<details class="fold">', page)
+
+
+# --- candidate notes: stored once, linear size (Codex adversarial review) ----
+
+def _pipeline_page(csv_text: str) -> tuple:
+    from stuck_report import ingest, resolve
+    ing = ingest.parse_bytes(csv_text.encode())
+    s = rules.summarize(ing, resolve.resolve(ing.rows, REPORT_DATE), REPORT_DATE, "t.csv")
+    return s, report.render(s)
+
+
+HEADER = "Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date\n"
+
+
+def test_missing_job_titles_are_not_claimed_as_multiple_jobs():
+    line = "Alex Smith,alex@example.com,,Dana Wu,Assessment Completed,2026-11-20\n"
+    s, page = _pipeline_page(HEADER + line + line)
+    assert s.accounting.applications == 2
+    assert "more than one job" not in page
+    assert 'id="notes"' not in page or "applied for" not in section(page, "notes")
+
+
+def test_unknown_job_records_mentioned_but_not_counted_as_jobs():
+    s, page = _pipeline_page(HEADER
+        + "Alex Smith,alex@example.com,Plumber,Dana Wu,Offer Sent,2026-11-30\n"
+        + "Alex Smith,alex@example.com,Roofer,Dana Wu,Offer Sent,2026-11-30\n"
+        + "Alex Smith,alex@example.com,,Dana Wu,Offer Sent,2026-11-30\n")
+    notes = section(page, "notes")
+    assert "1 candidate applied for more than one job" in notes
+    assert "plus 1 record with no job title" in notes
+
+
+def test_review_item_points_to_notes_instead_of_repeating_other_jobs():
+    s, page = _pipeline_page(HEADER
+        + "Alex Smith,alex@example.com,Plumber,,Offer Sent,2026-11-30\n"
+        + "Alex Smith,alex@example.com,Roofer,Dana Wu,Offer Sent,2026-11-30\n")
+    review_part = section(page, "needs-review")
+    assert 'see <a href="#notes">Notes for you</a>' in review_part
+    assert "Roofer" not in review_part
+
+
+def test_12k_rows_sharing_one_email_stay_linear():
+    # Codex stress case: 12,000 applications from one email. Before the fix
+    # the notes grew quadratically (1,200 rows -> 29 million characters).
+    n = 12_000
+    body = "".join(f"Alex Smith,alex@example.com,Job {i},{'' if i % 2 else 'Dana Wu'},"
+                   f"Offer Sent,2026-11-30\n" for i in range(n))
+    s, page = _pipeline_page(HEADER + body)
+    assert s.accounting.applications == n
+    assert len(s.candidate_groups) == 1
+    assert sum(len(x.message) for d in s.decisions for x in d.notices) == 0
+    # linear: well under 1 KB of HTML per application (was quadratic)
+    assert len(page) < n * 1_000, len(page)
+    assert page.count('href="#notes"') == n // 2      # one fixed-size pointer per review item
+
+
+# --- candidate email in manager messages -------------------------------------
+
+def test_message_includes_candidate_email_so_namesakes_can_be_told_apart():
+    a = row(2, name="Alex Smith", email="alex.one@example.com", job="Plumber", manager="Dana Wu")
+    b = row(3, name="Alex Smith", email="alex.two@example.com", job="Plumber", manager="Dana Wu")
+    page = report.render(summary([stuck(a, 9), stuck(b, 5)]))
+    dana = messages(page)["Dana Wu"]
+    assert "1. Alex Smith (alex.one@example.com) - Plumber" in dana
+    assert "2. Alex Smith (alex.two@example.com) - Plumber" in dana
+    lines = [ln for ln in dana.splitlines() if ln[:2] in ("1.", "2.")]
+    assert len(set(lines)) == 2                      # distinguishable
+
+
+def test_message_email_shown_once_when_name_missing():
+    r = row(2, name=" ", email="nona@example.com", manager="Dana Wu")
+    dana = messages(report.render(summary([stuck(r, 5)])))["Dana Wu"]
+    assert "1. nona@example.com (name missing) - " in dana
+    assert dana.count("nona@example.com") == 1
+
+
+def test_message_email_comes_from_that_candidate_only():
+    a = row(2, name="Ann Lee", email="ann@example.com", manager="Dana Wu")
+    b = row(3, name="Bo Li", email="bo@example.com", manager="Mike Torres")
+    msgs = messages(report.render(summary([stuck(a, 5), stuck(b, 5)])))
+    assert "ann@example.com" in msgs["Dana Wu"] and "bo@example.com" not in msgs["Dana Wu"]
+    assert "bo@example.com" in msgs["Mike Torres"] and "ann@example.com" not in msgs["Mike Torres"]
+
+
+# --- over the limit, but in Needs review ------------------------------------
+
+def _over(d, days, limit, status=Status.NEW_CANDIDATE):
+    d.days_in_status, d.limit, d.status, d.is_over_limit = days, limit, status, days > limit
+    return d
+
+
+def test_over_limit_review_items_highlighted_without_double_counting():
+    s_ = stuck(row(2, manager="Dana Wu"), 9)
+    over = _over(review(app(row(3, name="Ben Kim", email="ben@x.com", job="Electrician", manager="")),
+                        Reason.MISSING_MANAGER), 13, 7)
+    under = _over(review(app(row(4, email="u@x.com", job="Electrician", manager="")),
+                         Reason.MISSING_MANAGER), 2, 7)
+    no_date = review(app(row(5, email="n@x.com", manager="")), Reason.MISSING_MANAGER, Reason.MISSING_DATE)
+    # a conflict must never be treated as confirmed over the limit, even if a
+    # value suggests so: its rows disagree
+    conflict = _over(review(app(row(6, email="c@x.com"), row(7, email="c@x.com", status="Offer Sent")),
+                            Reason.CONFLICT), 30, 7)
+    page = report.render(summary([s_, over, under, no_date, conflict]))
+    box = re.search(r'<div class="overdue" id="over-limit">.*?</div>', page, re.S).group(0)
+    assert "Over the limit, but not in any message (1)" in box
+    assert "Ben Kim" in box and "In New candidate for 13 days (limit 7)" in box
+    assert "no hiring manager" in box
+    assert "Line 4" not in box and "Line 5" not in box and "Lines 6, 7" not in box
+    assert page.count('class="tag over"') == 1
+    # counts unchanged: 1 stuck, 4 needs review; the card only adds an "incl." note
+    assert re.search(r'card stuck"[^>]*><span class="num">1<', page)
+    assert re.search(r'card review"[^>]*><span class="num">4<', page)
+    assert "incl. 1 over the limit" in page
+    # not in any message
+    assert "Ben Kim" not in "".join(messages(page).values())
+    assert "ben@x.com" not in "".join(messages(page).values())
+
+
+def test_no_over_limit_box_when_none_are_over():
+    under = _over(review(app(row(3, manager="")), Reason.MISSING_MANAGER), 2, 7)
+    page = report.render(summary([under]))
+    assert 'id="over-limit"' not in page and "over the limit</span>" not in page
+    assert 'class="tag over"' not in page
+
+
+def test_over_limit_helper_excludes_conflicts_and_unreadable():
+    c = _over(review(app(row(2), row(3, status="Offer Sent")), Reason.CONFLICT, Reason.MISSING_MANAGER), 30, 7)
+    u = _over(review(app(row(4)), Reason.UNREADABLE_ROW), 30, 7)
+    m = _over(review(app(row(5, manager="")), Reason.MISSING_MANAGER), 30, 7)
+    assert report.over_limit_in_review([c, u, m]) == [m]
+
+
+def test_sample_five_over_limit_electricians_highlighted():
+    from pathlib import Path
+    s, page = _pipeline_page(Path("data/sample.csv").read_text(encoding="utf-8"))
+    over = report.over_limit_in_review(s.needs_review())
+    assert sorted(d.application.lines for d in over) == [(10,), (18,), (21,), (22,), (32,)]
+    assert all(d.reasons == (Reason.MISSING_MANAGER,) for d in over)
+    assert "Over the limit, but not in any message (5)" in page
+    assert page.count('class="tag over"') == 5
+    assert s.accounting.stuck == 18 and s.accounting.needs_review == 16   # not double counted
+    # the sample's two conflicts (lines 6/48 and 24/25) are not highlighted
+    box = re.search(r'<div class="overdue" id="over-limit">.*?</div>', page, re.S).group(0)
+    assert "Lines 6, 48" not in box and "Lines 24, 25" not in box
+    # every stuck message line carries the candidate's email
+    for text in messages(page).values():
+        for ln in text.splitlines():
+            if re.match(r"\d+\. ", ln):
+                assert re.search(r"\(\S+@\S+\) - ", ln), ln
+
+
+def test_over_limit_links_open_their_review_item():
+    over = _over(review(app(row(3, manager="")), Reason.MISSING_MANAGER), 13, 7)
+    page = report.render(summary([over]))
+    assert '<a href="#review-1" onclick="openItem(\'review-1\')">Line 3</a>' in page
+    assert "function openItem(id){filterReview('all');" in page
+
+
+# --- unrecognised statuses in conflicting records ----------------------------
+
+def test_conflict_tag_lists_every_unrecognised_status_not_just_the_first_row():
+    a = app(row(2, status="Offer Sent"), row(3, status="Hired"), row(4, status="On Hold"),
+            row(5, status="hired"))
+    page = report.render(summary([review(a, Reason.CONFLICT, Reason.UNKNOWN_STATUS)]))
+    tags = re.search(r'<span class="tags">(.*?)</span>\s*<span class="days">', page, re.S).group(1)
+    assert "Unrecognised status: &quot;Hired&quot;, &quot;On Hold&quot;, &quot;hired&quot;" in tags
+    assert "Offer Sent" not in tags                     # recognised: not labelled
+
+
+def test_conflict_unknown_statuses_feed_common_issues():
+    d1 = review(app(row(2, status="Offer Sent"), row(3, status="Hired")),
+                Reason.CONFLICT, Reason.UNKNOWN_STATUS)
+    d2 = review(app(row(4, email="b@x.com", status="Hired")), Reason.UNKNOWN_STATUS)
+    common = re.search(r'<div class="common">.*?</div>', report.render(summary([d1, d2])), re.S).group(0)
+    assert "2 records have the status &quot;Hired&quot;" in common
+    assert "Offer Sent" not in common

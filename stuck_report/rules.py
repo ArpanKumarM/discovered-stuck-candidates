@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import date
 
 from .dates import DateStatus, parse_date
-from .models import (Accounting, Application, Decision, IngestResult, Notice,
-                     NoticeKind, Outcome, Reason, ResolveResult, Row, Status,
-                     Summary, match_status, normalize_email, normalize_text)
+from .models import (Accounting, Application, CandidateGroup, Decision,
+                     IngestResult, Notice, NoticeKind, Outcome, Reason,
+                     ResolveResult, Row, Status, Summary, match_status,
+                     normalize_email, normalize_text)
 
 #: Stuck when days in status is strictly greater than the limit (DoD §3.4).
 LIMITS: dict[Status, int] = {
@@ -47,6 +48,31 @@ def _name_notice(application: Application) -> list[Notice]:
                    f"Candidate name is missing ({who}).", application.lines)]
 
 
+_REASON_ORDER = {r: i for i, r in enumerate(Reason)}
+
+
+def _row_data_reasons(row: Row, report_date: date) -> list[Reason]:
+    """Status, manager and date problems of one readable row (precedence steps
+    3 and 5). Rejected skips the manager/date checks (step 4 before 5)."""
+    reasons: list[Reason] = []
+    status = match_status(row.status)
+    if status is None:
+        reasons.append(Reason.UNKNOWN_STATUS if row.status.strip() else Reason.MISSING_STATUS)
+    if status is not Status.REJECTED:
+        if not " ".join(row.manager.split()):
+            reasons.append(Reason.MISSING_MANAGER)
+        parsed = parse_date(row.status_date, report_date)
+        if parsed.status is DateStatus.BLANK:
+            reasons.append(Reason.MISSING_DATE)
+        elif parsed.status is DateStatus.INVALID:
+            reasons.append(Reason.INVALID_DATE)
+    return reasons
+
+
+def _ordered(reasons) -> tuple[Reason, ...]:
+    return tuple(sorted(set(reasons), key=_REASON_ORDER.__getitem__))
+
+
 def decide(application: Application, report_date: date) -> Decision:
     """One outcome per application using the DoD §3.3 precedence:
     1 unreadable / no identity -> 2 conflict -> 3 missing or unknown status ->
@@ -56,9 +82,11 @@ def decide(application: Application, report_date: date) -> Decision:
 
     Decisions on cases the DoD leaves open:
       * An unreadable row lists only UNREADABLE_ROW (its fields are not known).
-      * A conflict lists CONFLICT only: its rows disagree, so per-row fields are
-        not evaluated (status, date, days, limit stay None; manager stays "").
-        A conflict always has an identity, so no identity reason can co-occur.
+      * A conflict lists CONFLICT plus every data problem found in any of its
+        rows (each row checked as in steps 3 and 5), so fixing the conflict does
+        not hide a blank manager or bad date. The rows disagree, so status, date,
+        days and limit stay None and manager stays "". A conflict always has an
+        identity, so no identity reason can co-occur.
       * A row without identity is still a single, readable row, so its status,
         manager and date reasons are listed too (AC12 "every reason").
       * Rejected skips the manager/date checks (step 4 before 5), also when the
@@ -73,8 +101,10 @@ def decide(application: Application, report_date: date) -> Decision:
     notices = _name_notice(application)
 
     if application.conflict:
-        return Decision(application, Outcome.NEEDS_REVIEW, (Reason.CONFLICT,),
-                        notices=notices)
+        found = [Reason.CONFLICT]
+        for r in rows:
+            found += _row_data_reasons(r, report_date)
+        return Decision(application, Outcome.NEEDS_REVIEW, _ordered(found), notices=notices)
 
     row = first
     reasons: list[Reason] = []
@@ -83,11 +113,9 @@ def decide(application: Application, report_date: date) -> Decision:
             reasons.append(Reason.MISSING_EMAIL)
         if not normalize_text(row.job_title):
             reasons.append(Reason.MISSING_JOB_TITLE)
+    reasons += _row_data_reasons(row, report_date)
 
     status = match_status(row.status)
-    if status is None:
-        reasons.append(Reason.UNKNOWN_STATUS if row.status.strip() else Reason.MISSING_STATUS)
-
     manager = " ".join(row.manager.split())
     parsed = parse_date(row.status_date, report_date)
     days = (report_date - parsed.value).days if parsed.status is DateStatus.VALID else None
@@ -102,17 +130,9 @@ def decide(application: Application, report_date: date) -> Decision:
         decision.outcome = Outcome.REJECTED
         return decision
 
-    if status is not Status.REJECTED:
-        if not manager:
-            reasons.append(Reason.MISSING_MANAGER)
-        if parsed.status is DateStatus.BLANK:
-            reasons.append(Reason.MISSING_DATE)
-        elif parsed.status is DateStatus.INVALID:
-            reasons.append(Reason.INVALID_DATE)
-
     if reasons:
         decision.outcome = Outcome.NEEDS_REVIEW
-        decision.reasons = tuple(sorted(reasons, key=list(Reason).index))
+        decision.reasons = _ordered(reasons)
         return decision
 
     if over:
@@ -121,49 +141,39 @@ def decide(application: Application, report_date: date) -> Decision:
     return decision
 
 
-def _emails(application: Application) -> set[str]:
-    return {normalize_email(r.email) for r in application.rows
-            if r.readable and normalize_email(r.email)}
-
-
-def _job_title(application: Application) -> str:
-    title = " ".join(application.rows[0].job_title.split()) if application.rows else ""
-    return title or "(no job title)"
-
-
-def _who(application: Application) -> str:
-    """Candidate as shown on the office-manager page: name, else email."""
-    row = application.rows[0]
-    return " ".join(row.name.split()) or row.email.strip() or "(no name or email)"
-
-
-def _line_label(lines: tuple[int, ...]) -> str:
-    return ("line " if len(lines) == 1 else "lines ") + ", ".join(map(str, lines))
+def candidate_groups(applications: list[Application],
+                     decisions: list[Decision]) -> list[CandidateGroup]:
+    """Candidates (by email) with applications for 2+ different known job
+    titles. One pass, stored once per candidate: linear in the number of
+    applications, however many share an email. Sets Decision.group.
+    Blank job titles never count as a job, so they can't make a group."""
+    by_email: dict[str, list[int]] = {}
+    for i, app in enumerate(applications):
+        row = app.rows[0]
+        email = normalize_email(row.email) if row.readable else ""
+        if email:
+            by_email.setdefault(email, []).append(i)
+    groups: list[CandidateGroup] = []
+    for email, idxs in by_email.items():
+        known = [i for i in idxs if normalize_text(applications[i].rows[0].job_title)]
+        titles = {normalize_text(applications[i].rows[0].job_title) for i in known}
+        if len(titles) < 2:
+            continue
+        name = next((" ".join(r.name.split()) for i in idxs for r in applications[i].rows
+                     if r.name.strip()), "")
+        for i in idxs:
+            decisions[i].group = len(groups)
+        groups.append(CandidateGroup(email, name, tuple(known), len(idxs) - len(known)))
+    return groups
 
 
 def summarize(ingest: IngestResult, resolved: ResolveResult,
               report_date: date, source_name: str) -> Summary:
-    """Decide every application, add OTHER_APPLICATIONS and NAME_MISSING notices,
-    build Accounting and call Accounting.check() before returning."""
+    """Decide every application, group candidates with several jobs (stored
+    once), add file-level notices, build Accounting and call Accounting.check()."""
     apps = resolved.applications
     decisions = [decide(app, report_date) for app in apps]
-
-    by_email: dict[str, list[int]] = {}
-    for i, app in enumerate(apps):
-        for e in _emails(app):
-            by_email.setdefault(e, []).append(i)
-    for i, (app, d) in enumerate(zip(apps, decisions)):
-        others = sorted({j for e in _emails(app) for j in by_email[e] if j != i})
-        if others:
-            # Self-contained message: the report also lists these notes away
-            # from the candidate, so name the candidate, job and line here.
-            titles = ", ".join(f"{_job_title(apps[j])} ({_line_label(apps[j].lines)})"
-                               for j in others)
-            lines = tuple(sorted(ln for j in others for ln in apps[j].lines))
-            d.notices.append(Notice(
-                NoticeKind.OTHER_APPLICATIONS,
-                f"{_who(app)} ({_job_title(app)}, {_line_label(app.lines)}) "
-                f"also applied for: {titles}.", lines))
+    groups = candidate_groups(apps, decisions)
 
     notices = list(resolved.notices)
     if ingest.ignored_columns:
@@ -192,4 +202,5 @@ def summarize(ingest: IngestResult, resolved: ResolveResult,
         source_name=source_name, report_date=report_date, decisions=decisions,
         accounting=accounting, duplicates=list(resolved.duplicates),
         ignored_columns=list(ingest.ignored_columns),
-        blank_lines=ingest.blank_lines, notices=notices, empty=ingest.empty)
+        blank_lines=ingest.blank_lines, notices=notices, empty=ingest.empty,
+        candidate_groups=groups)

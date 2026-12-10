@@ -41,7 +41,8 @@ Every input row is accounted for. Nothing is silently dropped or invented.
   - **Optional and unknown columns** (including Assessment Score) are carried along but never affect results. Their names are listed in the summary.
 - **Header problems stop the run** with a message naming the column:
   - a required column is missing;
-  - a required column appears twice.
+  - any column name appears twice (required, optional or unknown), since one copy's values would otherwise be lost. A blank header cell is kept as "(unnamed column N)".
+- **Long values** are read in full; no hidden field-length limit applies.
 - **Damaged rows:** a row with the wrong number of fields becomes an application in **Needs review** (`UNREADABLE_ROW`). It shows its line number and raw text, and is never dropped.
 - **Unreadable files:** if the CSV structure can't be recovered, the run **stops with a clear message**, including the line number where known, and produces no partial report. The tool doesn't guess. Examples:
   - a quote that is never closed;
@@ -67,7 +68,7 @@ Every input row is accounted for. Nothing is silently dropped or invented.
 
   Scores and unknown columns are ignored.
 - **Duplicate:** every compared field is equal. One row is kept (the first in the file), and the others are counted as *duplicate removed*. If an ignored field differs (for example, the score), a warning shows both values.
-- **Conflict:** any compared field differs. The application goes to **Needs review**, showing every row side by side. The tool doesn't pick a winner. **[A]** *(We'll revisit once the customer replies.)*
+- **Conflict:** any compared field differs. The application goes to **Needs review**, showing every row side by side, and lists every data problem found in any of its rows (missing manager, invalid date, unknown status and so on) as well as the conflict. The tool doesn't pick a winner. **[A]** *(We'll revisit once the customer replies.)*
 
 ### 3.3 Outcomes: each application gets exactly one
 These checks run **in order**, and the first one that matches sets the outcome. A Needs review item still lists **every** reason that applies, not just the first.
@@ -111,12 +112,14 @@ Days in status = calendar days from the Status Date to the **report date**. The 
 ### 3.6 The output
 - **What it is:** one self-contained local **HTML file**. Nothing is sent anywhere, and there is no email integration. It works offline.
 - **Why HTML:** she can review everything in one place, then copy each message into her usual email.
+- **Never overwrites a file.** If the report's name is already taken (an earlier report or any other file, even one appearing while the run is in progress), the report is saved under a new numbered name, e.g. `stuck-candidates-2026-12-01 (2).html`, and she is told. If the folder can't save a file safely (atomically, without risk to other files), the run fails with a clear message instead. A failed run writes nothing.
 - **What the page contains, in order:**
   1. a header with quick links, and **summary cards** (stuck, needs review, on track, rejected);
-  2. one **message per manager**: a ready-to-copy subject and message, each with a copy button that confirms when copied, and the stuck candidates sorted by days in status. Messages come first so she reaches them without scrolling past review items;
-  3. **Needs review**: common issues highlighted (for example, every Electrician application lacking a manager), filters by problem, and compact expandable items (line number(s), the problem, what to fix), with conflicts first and open;
-  4. notes for the office manager only (candidates with several applications, grouped by candidate);
+  2. one **message per manager**: a ready-to-copy subject and message, each with a copy button that confirms when copied, and the stuck candidates sorted by days in status. Each candidate is shown by name **and email**, so two people with the same name, even for the same job, can be told apart. Messages come first so she reaches them without scrolling past review items;
+  3. **Needs review**: applications already **over the limit but not in any message** listed first (see below), then common issues highlighted (for example, every Electrician application lacking a manager), filters by problem, and compact expandable items (line number(s), the problem, what to fix), with conflicts first and open;
+  4. notes for the office manager only (candidates with applications for two or more different, known job titles, listed once per candidate; blank job titles never count as another job);
   5. file details and the row accounting.
+- **Over the limit, but in Needs review:** an item whose status is recognised, whose date is valid and whose days in status exceed the limit is highlighted, with what blocks it from a message (for example, no hiring manager). It stays counted in **Needs review only**, never also in Stuck; the summary card adds "incl. N over the limit". Conflicts and unreadable rows are never highlighted this way, because over-the-limit isn't established for them.
 - **An unrecognised status is never treated as wrong.** She is asked to check it and to tell us whether the report should recognise it, not to change it.
 - **A manager's subject and message contain only that manager's applications.** That rules out notes about a candidate's other jobs, review items, and other managers' names or candidates.
 - **All CSV values are HTML-escaped.** No input can inject markup or script, and the page loads no external resources.
@@ -146,7 +149,8 @@ These use `data/sample.csv` with the report date set to **2026-12-01**, unless s
 | Missing manager | 10 | all Electrician |
 | Missing date | 5 | lines 3, 4, 20, 45, 46 |
 
-- **AC4. Stuck: 18.** Dana Wu has 13 and Mike Torres has 5. Each shows the status, days in status, limit and next action in factual wording.
+- **AC4. Stuck: 18.** Dana Wu has 13 and Mike Torres has 5. Each shows the candidate's name and email, the status, days in status, limit and next action in factual wording.
+- **AC4a. Over the limit in Needs review: 5** (lines 10, 18, 21, 22, 32; all Electrician, no manager) are highlighted. Stuck stays 18 and Needs review stays 16. Neither conflict is highlighted.
 - **AC5. Rejected: 4** (lines 11, 29, 31, 38), not in any message.
 - **AC6. On track: 6** (lines 12, 16, 17, 19, 23, 30).
 - **AC7. Other jobs:** the 5 candidates with more than one job (Lena Lee, Rosa Lopez, Eli Kim, Pia Lee, Ivan Santos) are noted on the office-manager page only.
@@ -160,7 +164,7 @@ These use `data/sample.csv` with the report date set to **2026-12-01**, unless s
 - **AC11. Missing identity:** two otherwise identical rows with a blank Email stay **two** Needs review items. The same applies to a blank Job Title.
 - **AC12. Several problems at once:** a row with an unknown status, no manager and no date is one Needs review item listing all three reasons. A blank name is still Stuck or On track, with a warning.
 - **AC13. Columns:**
-  - With columns shuffled, the output is identical.
+  - With columns shuffled, **every application outcome, reason and count, and every manager's subject and message, is identical**. The HTML itself need not be byte-identical (for example, ignored columns are listed in file order).
   - With 2 unknown columns added, **every application outcome and count is unchanged**, and the summary names the ignored columns. The HTML may differ only by that warning.
   - With Status missing, or Status appearing twice, the run stops with a message naming "Status".
 - **AC14. Damaged files:**
