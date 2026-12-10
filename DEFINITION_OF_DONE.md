@@ -112,11 +112,13 @@ Days in status = calendar days from the Status Date to the **report date**. The 
 - **What it is:** one self-contained local **HTML file**. Nothing is sent anywhere, and there is no email integration. It works offline.
 - **Why HTML:** she can review everything in one place, then copy each message into her usual email.
 - **What the page contains, in order:**
-  1. a summary;
-  2. **Needs review** (each item: line number(s), the problem, what to fix);
-  3. one **message per manager**, each with a copy button and the stuck candidates sorted by days in status;
-  4. the row accounting.
-- **A manager's message contains only that manager's applications.** That rules out notes about a candidate's other jobs, review items, and other managers' names or candidates.
+  1. a header with quick links, and **summary cards** (stuck, needs review, on track, rejected);
+  2. one **message per manager**: a ready-to-copy subject and message, each with a copy button that confirms when copied, and the stuck candidates sorted by days in status. Messages come first so she reaches them without scrolling past review items;
+  3. **Needs review**: common issues highlighted (for example, every Electrician application lacking a manager), filters by problem, and compact expandable items (line number(s), the problem, what to fix), with conflicts first and open;
+  4. notes for the office manager only (candidates with several applications, grouped by candidate);
+  5. file details and the row accounting.
+- **An unrecognised status is never treated as wrong.** She is asked to check it and to tell us whether the report should recognise it, not to change it.
+- **A manager's subject and message contain only that manager's applications.** That rules out notes about a candidate's other jobs, review items, and other managers' names or candidates.
 - **All CSV values are HTML-escaped.** No input can inject markup or script, and the page loads no external resources.
 
 ## 4. Assumptions to confirm [A]

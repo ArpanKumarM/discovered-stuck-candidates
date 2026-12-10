@@ -5,3 +5,5 @@ __pycache__/
 .env
 # Generated reports contain candidate data
 reports/
+# Playwright MCP snapshots and screenshots
+.playwright-mcp/

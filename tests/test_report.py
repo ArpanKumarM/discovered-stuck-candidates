@@ -1,4 +1,4 @@
-"""Track D: HTML report rendering. Summaries are built by hand."""
+"""HTML report rendering. Summaries are built by hand."""
 
 from __future__ import annotations
 
@@ -60,14 +60,23 @@ def summary(decisions, notices=(), duplicates=(), ignored=(), blank=0, empty=Fal
 def messages(page: str) -> dict[str, str]:
     """Manager heading -> unescaped plain text of that manager's textarea."""
     out = {}
-    for m in re.finditer(r'<div class="message" id="message-\d+">\s*<h3>To: (.*?) \(.*?</h3>\s*'
-                         r'<textarea[^>]*>(.*?)</textarea>', page, re.S):
+    for m in re.finditer(r'<article class="message" id="message-\d+">.*?<h3>To: (.*?)</h3>'
+                         r'.*?<textarea[^>]*>(.*?)</textarea>', page, re.S):
+        out[html.unescape(m.group(1))] = html.unescape(m.group(2))
+    return out
+
+
+def subjects(page: str) -> dict[str, str]:
+    """Manager heading -> unescaped subject line."""
+    out = {}
+    for m in re.finditer(r'<article class="message" id="message-\d+">.*?<h3>To: (.*?)</h3>'
+                         r'.*?<input id="subj-\d+" type="text" readonly value="(.*?)">', page, re.S):
         out[html.unescape(m.group(1))] = html.unescape(m.group(2))
     return out
 
 
 def section(page: str, sid: str) -> str:
-    m = re.search(rf'<section id="{sid}">(.*?)</section>', page, re.S)
+    m = re.search(rf'<section id="{sid}"[^>]*>(.*?)</section>', page, re.S)
     assert m, sid
     return m.group(1)
 
@@ -96,9 +105,9 @@ def test_csv_values_are_escaped_everywhere():
 
 def test_ignored_columns_shown_even_without_notice():
     page = report.render(summary([stuck(row(2), 5)], ignored=["Favourite Colour"], blank=2))
-    summ = section(page, "summary")
-    assert "Favourite Colour" in summ
-    assert "2 blank lines skipped" in summ
+    details = section(page, "details")
+    assert "Favourite Colour" in details
+    assert "2 blank lines skipped" in details
 
 
 # --- message privacy (AC18, AC7) -------------------------------------------
@@ -127,9 +136,14 @@ def test_manager_messages_only_contain_their_own_candidates():
     for text in (dana, mike):
         assert "also applied" not in text
         assert "Cy Ng" not in text and "Painter" not in text
-    # ... but the office manager still sees the other-jobs note on the page.
-    assert "also applied for Electrician and Plumber" in section(page, "summary")
-    assert "Also applied for other jobs" in page
+    subj = subjects(page)
+    assert subj["Dana Wu"] == "Hiring follow-up: 2 candidates past the status limit (as of 2026-12-01)"
+    assert subj["Mike Torres"] == "Hiring follow-up: 1 candidate past the status limit (as of 2026-12-01)"
+    # ... but the office manager sees the candidate's jobs grouped on the page.
+    notes = section(page, "notes")
+    assert "1 candidate applied for more than one job" in notes
+    assert "Plumber (line 2, stuck, in Dana Wu&#x27;s message)" in notes
+    assert "Electrician (line 3, stuck, in Mike Torres&#x27;s message)" in notes
 
 
 def test_name_missing_shows_email_in_message():
@@ -234,12 +248,14 @@ def test_accounting_numbers_and_file_notices():
     assert "5 applications = 2 stuck + 1 on track + 1 rejected + 1 needs review" in acc
     assert "does NOT add up" not in acc
     summ = section(page, "summary")
-    for text in ("2 applications stuck", "1 record need", "1 application on track",
-                 "1 application rejected", "1 duplicate row removed", "6 rows read",
-                 "Line 7 repeats line 2", "Assessment Score differs: 80 vs 90."):
-        assert text in summ
-    # Section order (DoD §3.6)
-    order = [page.index(f'<section id="{s}">') for s in ("summary", "needs-review", "messages", "accounting")]
+    for card, n in (("stuck", 2), ("review", 1), ("ok", 1), ("rejected", 1)):
+        assert re.search(rf'class="card {card}"[^>]*><span class="num">{n}</span>', summ), card
+    assert "6 rows read &middot; 1 duplicate removed &middot; 5 applications &middot; every row accounted for" in summ
+    details = section(page, "details")
+    assert "Line 7 repeats line 2" in details and "Assessment Score differs: 80 vs 90." in details
+    # Section order (DoD §3.6): messages come before the review items.
+    order = [page.index(f'<section id="{s}"') for s in ("summary", "messages", "needs-review",
+                                                         "details", "accounting")]
     assert order == sorted(order)
 
 
@@ -289,3 +305,72 @@ def test_every_active_status_renders_a_reason(status):
 def test_application_key_helper_used_in_builders():
     # Guard: the hand-built rows really have identities (so they are realistic).
     assert row(2).key == application_key("ann@example.com", "Plumber")
+
+
+# --- usability features (presentation only) ----------------------------------
+
+def test_header_nav_links_to_messages_and_review():
+    s = summary([stuck(row(2), 5), review(app(row(3, email="q@x.com", manager="")), Reason.MISSING_MANAGER)])
+    head = report.render(s).split("</header>")[0]
+    assert 'href="#messages">Messages <span class="pill">1</span>' in head
+    assert 'href="#needs-review">Needs review <span class="pill">1</span>' in head
+
+
+def test_copy_buttons_for_subject_and_message():
+    page = report.render(summary([stuck(row(2), 5)]))
+    assert "copyMessage('subj-1')" in page and 'data-label="Copy subject"' in page
+    assert 'class="btn primary" data-target="msg-1"' in page and 'data-label="Copy message"' in page
+    assert 'id="status-msg-1"' in page and 'aria-live="polite"' in page
+
+
+def test_common_issue_all_applications_for_a_job_lack_a_manager():
+    decisions = [review(app(row(i, email=f"e{i}@x.com", job="Electrician", manager="")),
+                        Reason.MISSING_MANAGER, days=3) for i in range(2, 5)]
+    decisions.append(stuck(row(9, email="z@x.com", job="Plumber"), 5))
+    page = report.render(summary(decisions))
+    rev = section(page, "needs-review")
+    assert "No hiring manager on all 3 Electrician applications in this export" in rev
+    assert "Add the hiring manager for these Electrician applications in Discovered." in rev
+
+
+def test_common_issue_does_not_claim_all_when_some_have_a_manager():
+    decisions = [review(app(row(i, email=f"e{i}@x.com", job="Electrician", manager="")),
+                        Reason.MISSING_MANAGER) for i in range(2, 4)]
+    decisions.append(stuck(row(9, email="z@x.com", job="Electrician"), 5))
+    rev = section(report.render(summary(decisions)), "needs-review")
+    assert "No hiring manager on 2 Electrician applications" in rev and "all 2" not in rev
+
+
+def test_unknown_status_asks_to_verify_not_change():
+    decisions = [review(app(row(i, email=f"h{i}@x.com", status="Hired")), Reason.UNKNOWN_STATUS)
+                 for i in (2, 3)]
+    rev = section(report.render(summary(decisions)), "needs-review")
+    assert "change it to one of the standard statuses" not in rev
+    assert "no need to change it" in rev
+    assert "let us know whether the report should recognise it" in rev
+    assert "2 records have the status &quot;Hired&quot;" in rev
+    assert "Unrecognised status: &quot;Hired&quot;" in rev
+
+
+def test_review_items_are_expandable_and_filterable_with_conflicts_open():
+    r6 = row(6, email="r@x.com", status="Offer Sent")
+    r7 = row(7, email="r@x.com", status="New candidate")
+    other = review(app(row(3, email="m@x.com", manager="", status_date="")),
+                   Reason.MISSING_MANAGER, Reason.MISSING_DATE)
+    rev = section(report.render(summary([review(app(r6, r7, conflict=True), Reason.CONFLICT), other])),
+                  "needs-review")
+    assert re.search(r'<details class="item conflict" id="review-1" data-reasons="conflict" open>', rev)
+    assert re.search(r'<details class="item" id="review-2" data-reasons="missing_manager missing_date">', rev)
+    assert "filterReview('missing_manager')" in rev and "No hiring manager (1)" in rev
+    assert "All (2)" in rev
+
+
+def test_notes_section_absent_when_nothing_to_note():
+    assert '<section id="notes">' not in report.render(summary([stuck(row(2), 5)]))
+
+
+def test_see_how_link_opens_row_accounting():
+    page = report.render(summary([stuck(row(2), 5)]))
+    assert '<a href="#accounting" onclick="openAccounting()">see how</a>' in page
+    assert "function openAccounting()" in page
+    assert re.search(r'<section id="accounting">\s*<details class="fold">', page)
