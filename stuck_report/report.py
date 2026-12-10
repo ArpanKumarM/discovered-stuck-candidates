@@ -19,6 +19,11 @@ from .models import (MANAGER_VISIBLE_NOTICES, Decision, Notice, NoticeKind,
 from .rules import LIMITS, NEXT_ACTIONS, reason_text
 
 
+#: Identifies a file as one of our reports. The CLI only ever overwrites or
+#: removes an existing output file that contains this marker.
+REPORT_MARKER = '<meta name="generator" content="stuck_report">'
+
+
 def esc(value: object) -> str:
     """The single escaping helper. Every CSV-derived value goes through it."""
     return html.escape(str(value), quote=True)
@@ -426,6 +431,7 @@ def render(summary: Summary) -> str:
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        REPORT_MARKER,
         f"<title>Stuck candidates report {esc(summary.report_date.isoformat())}</title>",
         f"<style>\n{_CSS}\n</style>",
         "</head>",

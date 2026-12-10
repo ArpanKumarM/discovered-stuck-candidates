@@ -1,0 +1,27 @@
+﻿Status,Candidate Name,Hiring Manager,Source,Email,Status Date,Job Title,Assessment Score
+Assessment Completed,Ana Ruiz,Dana Wu,Indeed,ana.ruiz@example.com,2026-11-25,Office Assistant,80
+Interview Requested,"Ortiz, Ben",Mike Torres,Referral,ben.ortiz@example.com,11/27/2026,Plumber,
+
+interview requested,"Ortiz, Ben",mike torres,Indeed,BEN.ORTIZ@example.com ,27 Nov 2026,Plumber,55
+Offer Sent,Cara Diaz,Dana Wu,,cara.diaz@example.com,2026-11-28,Customer Service Rep,
+New candidate,Dev Shah,Mike Torres,,dev.shah@example.com,2026-11-20,HVAC Technician,
+Rejected,Dev Shah,Mike Torres,,dev.shah@example.com,2026-11-22,HVAC Technician,
+Send Assessment,<script>alert(1)</script>,Dana Wu,,eve@example.com,2026-11-10,Office Assistant,
+Interview Scheduled,Fay Ito,,,fay.ito@example.com,2026-11-15,Electrician,
+Hired,Gus Lam,Dana Wu,,gus.lam@example.com,2026-11-15,Office Assistant,
+,Hal Moe,Dana Wu,,hal.moe@example.com,2026-11-15,Office Assistant,
+New candidate,Ivy Ng,Dana Wu,,ivy.ng@example.com,13/45/2026,Office Assistant,
+New candidate,Jo Park,Dana Wu,,jo.park@example.com,2026-12-15,Office Assistant,
+Send Assessment,Kim Roe,Mike Torres,,,2026-11-01,Plumber,
+Send Assessment,Kim Roe,Mike Torres,,,2026-11-01,Plumber,
+,,,,,,,
+Offer Sent,Lou Fox,Dana Wu
+Assessment Completed,,Mike Torres,,nameless@example.com,2026-11-20,HVAC Technician,90
+Interview Scheduled,Ana Ruiz,Mike Torres,,ana.ruiz@example.com,2026-11-29,Plumber,
+Rejected,Max Orr,,,max.orr@example.com,,Plumber,
+Interview Scheduled,"Nia
+Quinn",Dana Wu,,nia.quinn@example.com,2026-11-30,Office Assistant,
+Assessment Completed,Oli Pratt,Dana Wu,,oli.pratt@example.com,2026-11-29,Office Assistant,
+Assessment Completed,Pam Quill,Dana Wu,,pam.quill@example.com,2026-11-28,Office Assistant,
+Hired,Ray Sun,,,ray.sun@example.com,,Office Assistant,
+

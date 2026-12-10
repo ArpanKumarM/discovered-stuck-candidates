@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 import expected_sample
-from stuck_report import cli, ingest, report, resolve, rules
+from stuck_report import report, rules
 from stuck_report.dates import parse_date
 from stuck_report.models import (
     Accounting, Application, Decision, Outcome, Reason, Row, Status, Summary,
@@ -154,12 +154,6 @@ def test_reason_text_is_factual():
 
 def test_esc_escapes_markup():
     assert report.esc('<script>alert("1")</script>') == "&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt;"
-
-
-def test_cli_not_implemented_yet():
-    # Remove when CLI integration lands.
-    with pytest.raises(NotImplementedError):
-        cli.main([])
 
 
 def test_parse_date_used_by_contract_is_importable():
