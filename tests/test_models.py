@@ -156,17 +156,10 @@ def test_esc_escapes_markup():
     assert report.esc('<script>alert("1")</script>') == "&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt;"
 
 
-@pytest.mark.parametrize("call", [
-    lambda: ingest.parse_bytes(b""),
-    lambda: resolve.resolve([], date(2026, 12, 1)),
-    lambda: rules.decide(Application(key=None, rows=[Row(line=2)]), date(2026, 12, 1)),
-    lambda: report.render(_summary([])),
-    lambda: cli.main([]),
-])
-def test_stubs_not_implemented_yet(call):
-    # Remove each case as its track lands.
+def test_cli_not_implemented_yet():
+    # Remove when CLI integration lands.
     with pytest.raises(NotImplementedError):
-        call()
+        cli.main([])
 
 
 def test_parse_date_used_by_contract_is_importable():
